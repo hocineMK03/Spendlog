@@ -18,26 +18,43 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
   const db = new Database(filename)
   try {
     db.pragma('foreign_keys = ON')
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS categories (
-        id INTEGER PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE
-      );
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS categories (
+          id INTEGER PRIMARY KEY,
+          name TEXT NOT NULL UNIQUE,
+          description TEXT
+        );
 
-      CREATE TABLE IF NOT EXISTS transactions (
-        id INTEGER PRIMARY KEY,
-        amount INTEGER NOT NULL CHECK (amount > 0),
-        type TEXT NOT NULL CHECK (type IN ('expense', 'income')),
-        category_id INTEGER NOT NULL REFERENCES categories(id),
-        date TEXT NOT NULL,
-        note TEXT
-      );
+        CREATE TABLE IF NOT EXISTS transactions (
+          id INTEGER PRIMARY KEY,
+          amount INTEGER NOT NULL CHECK (amount > 0),
+          type TEXT NOT NULL CHECK (type IN ('expense', 'income')),
+          category_id INTEGER NOT NULL REFERENCES categories(id),
+          date TEXT NOT NULL,
+          note TEXT
+        );
 
-      CREATE INDEX IF NOT EXISTS transactions_date_idx ON transactions(date);
+        CREATE INDEX IF NOT EXISTS transactions_date_idx ON transactions(date);
+      `)
 
-      INSERT OR IGNORE INTO categories (name) VALUES
-        ('Food'), ('Transport'), ('Housing'), ('Shopping'), ('Other');
-    `)
+      const columns = db.pragma('table_info(categories)') as { name: string }[]
+      if (!columns.some(({ name }) => name === 'description')) {
+        db.exec('ALTER TABLE categories ADD COLUMN description TEXT')
+      }
+
+      db.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS categories_name_nocase_idx
+          ON categories(name COLLATE NOCASE);
+
+        INSERT OR IGNORE INTO categories (name, description) VALUES
+          ('Food', 'Groceries, meals, and drinks'),
+          ('Transport', 'Fuel, fares, and rides'),
+          ('Housing', 'Rent, utilities, and home maintenance'),
+          ('Shopping', 'Clothing, electronics, and household purchases'),
+          ('Other', 'Expenses that do not fit another category');
+      `)
+    }).immediate()
   } catch (error) {
     db.close()
     throw error
