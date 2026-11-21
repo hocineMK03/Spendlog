@@ -22,7 +22,7 @@ const expenses = [
 function seedExpenses() {
   if (app.db.prepare('SELECT 1 FROM transactions LIMIT 1').get()) return
 
-  const category = app.db.prepare('SELECT id FROM categories WHERE name = ?')
+  const category = app.db.prepare('SELECT id FROM categories WHERE name = ? AND kind = ?')
   const insert = app.db.prepare(
     'INSERT INTO transactions (amount, type, category_id, date, note) VALUES (?, ?, ?, ?, ?)',
   )
@@ -30,12 +30,12 @@ function seedExpenses() {
   for (const [offset, factor] of [[2, 0.91], [1, 1.08], [0, 1]] as const) {
     const month = new Date(now.getFullYear(), now.getMonth() - offset, 1)
     for (const [name, day, amount, note] of expenses) {
-      const row = category.get(name) as { id: number }
+      const row = category.get(name, 'expense') as { id: number }
       const date = new Date(month.getFullYear(), month.getMonth(), offset ? day : Math.min(day, now.getDate()))
       insert.run(Math.round(amount * (day === 1 ? 1 : factor) * 100), 'expense', row.id, localDate(date), note)
     }
     if (offset === 1) {
-      const row = category.get('Other') as { id: number }
+      const row = category.get('Freelance', 'income') as { id: number }
       month.setDate(10)
       insert.run(850000, 'income', row.id, localDate(month), 'Freelance work')
     }
@@ -57,7 +57,7 @@ async function seed() {
         SELECT CASE position WHEN 1 THEN 6500000 WHEN 2 THEN 7800000 ELSE 7200000 END,
           'income', c.id, month || '-01', 'Demo salary'
         FROM demo_months CROSS JOIN categories AS c
-        WHERE c.name = 'Other' AND NOT EXISTS (
+        WHERE c.name = 'Job' AND c.kind = 'income' AND NOT EXISTS (
           SELECT 1 FROM transactions AS t
           WHERE t.type = 'income' AND t.note = 'Demo salary' AND substr(t.date, 1, 7) = month
         );

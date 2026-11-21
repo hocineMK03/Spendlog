@@ -1,6 +1,7 @@
 export const idSchema = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER }
 export const idParams = { type: 'object', required: ['id'], properties: { id: idSchema } }
 export const categoryTypeSchema = { type: 'string', enum: ['need', 'want', 'saving'] }
+export const nullableCategoryTypeSchema = { anyOf: [categoryTypeSchema, { type: 'null' }] }
 export const transactionTypeSchema = { type: 'string', enum: ['expense', 'income'] }
 
 export function object(properties: Record<string, unknown>) {

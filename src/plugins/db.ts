@@ -57,18 +57,72 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
         `)
       }
 
-      db.exec(`
-        CREATE UNIQUE INDEX IF NOT EXISTS categories_name_nocase_idx
-          ON categories(name COLLATE NOCASE);
-      `)
+      const needsCategoryMigration = !columns.some(({ name }) => name === 'kind')
+      if (needsCategoryMigration) {
+        db.exec(`
+          CREATE TABLE categories_next (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL COLLATE NOCASE,
+            description TEXT,
+            kind TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+            type TEXT,
+            CHECK ((kind = 'income' AND type IS NULL) OR
+              (kind = 'expense' AND type IS NOT NULL AND type IN ('need', 'want', 'saving'))),
+            UNIQUE (kind, name),
+            UNIQUE (id, kind)
+          );
+          CREATE TABLE transactions_next (
+            id INTEGER PRIMARY KEY,
+            amount INTEGER NOT NULL CHECK (amount > 0),
+            type TEXT NOT NULL CHECK (type IN ('expense', 'income')),
+            category_id INTEGER NOT NULL,
+            date TEXT NOT NULL,
+            note TEXT,
+            FOREIGN KEY (category_id, type) REFERENCES categories_next(id, kind)
+          );
+          WITH used_categories AS (
+            SELECT category_id,
+              MAX(type = 'income') AS has_income, MAX(type = 'expense') AS has_expenses
+            FROM transactions GROUP BY category_id
+          )
+          INSERT INTO categories_next (id, name, description, kind, type)
+          SELECT c.id, c.name, c.description,
+            CASE WHEN u.has_income AND NOT u.has_expenses THEN 'income' ELSE 'expense' END,
+            CASE WHEN u.has_income AND NOT u.has_expenses THEN NULL ELSE c.type END
+          FROM categories AS c LEFT JOIN used_categories AS u ON u.category_id = c.id;
 
+          INSERT INTO categories_next (name, description, kind)
+          SELECT c.name, c.description, 'income'
+          FROM categories_next AS c
+          WHERE c.kind = 'expense' AND EXISTS (
+            SELECT 1 FROM transactions WHERE category_id = c.id AND type = 'income'
+          );
+          INSERT INTO transactions_next (id, amount, type, category_id, date, note)
+          SELECT t.id, t.amount, t.type, mapped.id, t.date, t.note
+          FROM transactions AS t LEFT JOIN categories AS original ON original.id = t.category_id
+          LEFT JOIN categories_next AS mapped ON mapped.kind = t.type AND mapped.name = original.name COLLATE NOCASE;
+
+          DROP TABLE transactions;
+          DROP TABLE categories;
+          ALTER TABLE categories_next RENAME TO categories;
+          ALTER TABLE transactions_next RENAME TO transactions;
+          CREATE INDEX transactions_date_idx ON transactions(date);
+          CREATE INDEX transactions_category_idx ON transactions(category_id, type);
+        `)
+      }
       if (newDatabase) db.exec(`
-        INSERT OR IGNORE INTO categories (name, description, type) VALUES
-          ('Food', 'Groceries, meals, and drinks', 'need'),
-          ('Transport', 'Fuel, fares, and rides', 'need'),
-          ('Housing', 'Rent, utilities, and home maintenance', 'need'),
-          ('Shopping', 'Clothing, electronics, and household purchases', 'want'),
-          ('Other', 'Expenses that do not fit another category', 'want');
+        INSERT INTO categories (name, description, kind, type) VALUES
+          ('Food', 'Groceries, meals, and drinks', 'expense', 'need'),
+          ('Transport', 'Fuel, fares, and rides', 'expense', 'need'),
+          ('Housing', 'Rent, utilities, and home maintenance', 'expense', 'need'),
+          ('Shopping', 'Clothing, electronics, and household purchases', 'expense', 'want'),
+          ('Other', 'Expenses that do not fit another category', 'expense', 'want');
+      `)
+      if (needsCategoryMigration) db.exec(`
+        INSERT OR IGNORE INTO categories (name, description, kind) VALUES
+          ('Job', 'Salary and wages', 'income'),
+          ('Freelance', 'Client work and independent projects', 'income'),
+          ('Other', 'Other money received', 'income');
       `)
     }).immediate()
   } catch (error) {

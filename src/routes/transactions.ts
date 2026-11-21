@@ -28,7 +28,7 @@ interface Filter {
 }
 
 const transactions: FastifyPluginAsync = async (app) => {
-  const findCategory = app.db.prepare('SELECT id FROM categories WHERE id = ?')
+  const findCategory = app.db.prepare('SELECT id FROM categories WHERE id = ? AND kind = ?')
   const find = app.db.prepare('SELECT date, type FROM transactions WHERE id = ?')
   const add = app.db.prepare(`
     INSERT INTO transactions (amount, type, category_id, date, note)
@@ -48,16 +48,16 @@ const transactions: FastifyPluginAsync = async (app) => {
     ORDER BY t.date DESC, t.id DESC
   `)
 
-  function validate(date: string, category: number) {
+  function validate(date: string, category: number, type: string) {
     if (!isCalendarDate(date)) return 'Enter a valid calendar date.'
-    if (!findCategory.get(category)) return 'Choose an existing category.'
+    if (!findCategory.get(category, type)) return `Choose a category for ${type === 'income' ? 'income' : 'expenses'}.`
   }
 
   app.post<{ Body: TransactionBody }>('/transactions', {
     schema: { body: bodySchema, response: { 201: storedSchema } },
   }, async ({ body }, reply) => {
     const { amount, type = 'expense', category_id, date = localDate(), note } = body
-    const error = validate(date, category_id)
+    const error = validate(date, category_id, type)
     if (error) return reply.code(400).send({ message: error })
     return reply.code(201).send(add.get(amount, type, category_id, date, note?.trim() || null))
   })
@@ -68,7 +68,7 @@ const transactions: FastifyPluginAsync = async (app) => {
     const existing = find.get(id) as { date: string; type: string } | undefined
     if (!existing) return reply.code(404).send({ message: 'Transaction not found.' })
     const { amount, type = existing.type, category_id, date = existing.date, note } = body
-    const error = validate(date, category_id)
+    const error = validate(date, category_id, type)
     if (error) return reply.code(400).send({ message: error })
     return update.get(amount, type, category_id, date, note?.trim() || null, id)
   })

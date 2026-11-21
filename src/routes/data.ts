@@ -3,17 +3,20 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { FastifyPluginAsync } from 'fastify'
 import { dateSchema, isCalendarDate, localDate } from '../dates'
-import { array, categoryTypeSchema, idSchema, object, transactionTypeSchema } from '../schemas'
+import { array, idSchema, nullableCategoryTypeSchema, object, transactionTypeSchema } from '../schemas'
+
+type TransactionType = 'income' | 'expense'
 
 interface Category {
   id: number
   name: string
   description: string | null
-  type: 'need' | 'want' | 'saving'
+  kind?: TransactionType
+  type: 'need' | 'want' | 'saving' | null
 }
 interface Transaction {
   amount: number
-  type: 'income' | 'expense'
+  type: TransactionType
   category_id: number
   date: string
   note: string | null
@@ -23,7 +26,7 @@ interface OpeningBalance {
   opening_date: string
 }
 interface ExportData {
-  version: 1
+  version: 1 | 2
   categories: Category[]
   transactions: Transaction[]
   account: OpeningBalance | null
@@ -35,13 +38,18 @@ interface ImportRequest {
 }
 
 const exportSchema = object({
-  version: { type: 'integer', const: 1 },
-  categories: array(object({
-    id: idSchema,
-    name: { type: 'string', minLength: 1, maxLength: 80 },
-    description: { type: ['string', 'null'], maxLength: 300 },
-    type: categoryTypeSchema,
-  })),
+  version: { type: 'integer', enum: [1, 2] },
+  categories: array({
+    type: 'object',
+    required: ['id', 'name', 'description', 'type'],
+    properties: {
+      id: idSchema,
+      name: { type: 'string', minLength: 1, maxLength: 80 },
+      description: { type: ['string', 'null'], maxLength: 300 },
+      kind: transactionTypeSchema,
+      type: nullableCategoryTypeSchema,
+    },
+  }),
   transactions: array(object({
     amount: idSchema,
     type: transactionTypeSchema,
@@ -60,29 +68,41 @@ const exportSchema = object({
 const bodyLimit = 10 * 1024 * 1024
 const importFields = { data: exportSchema, revision: { type: 'string', pattern: '^[0-9a-f]{64}$' } }
 
-function categoryKey(name: string) {
-  return name.replace(/[A-Z]/g, (character) => character.toLowerCase())
-}
-
 function validationError(data: ExportData) {
-  const ids = new Set<number>()
+  const categories = new Map<number, Category>()
   const names = new Set<string>()
-  for (const { id, name } of data.categories) {
-    const key = categoryKey(name)
-    if (!name || name !== name.trim() || ids.has(id) || names.has(key)) {
+  for (const category of data.categories) {
+    const { id, name, kind, type } = category
+    const key = (kind ?? '') + ':' + name.replace(/[A-Z]/g, (character) => character.toLowerCase())
+    if (!name || name !== name.trim() || categories.has(id) || names.has(key)) {
       return 'The backup contains a blank or duplicate category, or an invalid category name.'
     }
-    ids.add(id)
+    const valid = data.version === 1
+      ? kind === undefined && type !== null
+      : kind !== undefined && (kind === 'income' ? type === null : type !== null)
+    if (!valid) return 'The backup contains a category with an invalid transaction or budget type.'
+    categories.set(id, category)
     names.add(key)
   }
   for (const transaction of data.transactions) {
-    if (!ids.has(transaction.category_id) || !isCalendarDate(transaction.date)) {
+    const category = categories.get(transaction.category_id)
+    if (!category || (category.kind && category.kind !== transaction.type) || !isCalendarDate(transaction.date)) {
       return 'The backup contains a transaction with an invalid date or category.'
     }
   }
   if (data.account && (!isCalendarDate(data.account.opening_date) || data.account.opening_date > localDate())) {
     return 'The backup contains an invalid or future opening date.'
   }
+}
+
+function categoryKinds(data: ExportData) {
+  const usage = new Map<number, Set<TransactionType>>()
+  for (const transaction of data.transactions) {
+    const kinds = usage.get(transaction.category_id) ?? new Set<TransactionType>()
+    kinds.add(transaction.type)
+    usage.set(transaction.category_id, kinds)
+  }
+  return usage
 }
 
 function preview(local: ExportData, incoming: ExportData) {
@@ -111,13 +131,13 @@ function preview(local: ExportData, incoming: ExportData) {
 }
 
 const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { backupDirectory }) => {
-  const categories = app.db.prepare('SELECT id, name, description, type FROM categories ORDER BY id')
+  const categories = app.db.prepare('SELECT id, name, description, kind, type FROM categories ORDER BY id')
   const transactions = app.db.prepare('SELECT amount, type, category_id, date, note FROM transactions ORDER BY date, id')
   const account = app.db.prepare('SELECT opening_balance, opening_date FROM account WHERE id = 1')
   const removeDate = app.db.prepare('DELETE FROM transactions WHERE date = ?')
   const saveCategory = app.db.prepare(`
-    INSERT INTO categories (name, description, type) VALUES (?, ?, ?)
-    ON CONFLICT(name COLLATE NOCASE) DO UPDATE SET description = excluded.description, type = excluded.type
+    INSERT INTO categories (name, description, kind, type) VALUES (?, ?, ?, ?)
+    ON CONFLICT(kind, name) DO UPDATE SET description = excluded.description, type = excluded.type
     RETURNING id
   `)
   const saveTransaction = app.db.prepare('INSERT INTO transactions (amount, type, category_id, date, note) VALUES (?, ?, ?, ?, ?)')
@@ -128,7 +148,7 @@ const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { back
 
   function snapshot(): ExportData {
     return {
-      version: 1,
+      version: 2,
       categories: categories.all() as Category[],
       transactions: transactions.all() as Transaction[],
       account: (account.get() as OpeningBalance | undefined) ?? null,
@@ -149,14 +169,19 @@ const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { back
     const backup = `spendlog-before-import-${localDate()}-${randomUUID()}.json`
     writeFileSync(join(backupDirectory, backup), JSON.stringify(local, null, 2), { flag: 'wx', mode: 0o600 })
 
-    const categoryIds = new Map<number, number>()
+    const usedKinds = categoryKinds(incoming)
+    const categoryIds = new Map<string, number>()
     for (const category of incoming.categories) {
-      const result = saveCategory.get(category.name, category.description, category.type) as { id: number }
-      categoryIds.set(category.id, result.id)
+      const kinds = category.kind ? [category.kind] : usedKinds.get(category.id) ?? ['expense']
+      for (const kind of kinds) {
+        const type = kind === 'income' ? null : category.type
+        const result = saveCategory.get(category.name, category.description, kind, type) as { id: number }
+        categoryIds.set(`${category.id}:${kind}`, result.id)
+      }
     }
     for (const date of plan.replaced_dates) removeDate.run(date)
     for (const row of incoming.transactions) {
-      saveTransaction.run(row.amount, row.type, categoryIds.get(row.category_id), row.date, row.note)
+      saveTransaction.run(row.amount, row.type, categoryIds.get(`${row.category_id}:${row.type}`), row.date, row.note)
     }
 
     if (incoming.account && (!plan.opening_balance_conflict || request.opening_balance === 'imported')) {
