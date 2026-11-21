@@ -1,7 +1,7 @@
 import { buildApp } from './app'
 
 async function start() {
-  const app = buildApp()
+  const app = buildApp({ databasePath: process.env.SPENDLOG_DB_PATH ?? 'data/spendlog.sqlite' })
 
   try {
     await app.listen({ host: '127.0.0.1', port: 3002 })
