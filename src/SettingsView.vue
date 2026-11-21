@@ -8,11 +8,13 @@ import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
-import { api, type Category, type CategoryType } from './api'
+import OpeningBalanceForm from './components/OpeningBalanceForm.vue'
+import { api, type Account, type Category, type CategoryType } from './api'
 import { errorMessage, minorUnits } from './format'
 import { useSpendlog } from './store'
 
 const store = useSpendlog()
+const account = ref<Account | null>(null)
 const income = ref<number | null>(null)
 const incomeError = ref('')
 const actionError = ref('')
@@ -37,8 +39,9 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const [settings] = await Promise.all([api.settings(), store.loadCategories()])
+    const [settings, currentAccount] = await Promise.all([api.settings(), api.account(), store.loadCategories()])
     income.value = settings.monthly_income / 100
+    account.value = currentAccount
   } catch (error) {
     loadError.value = errorMessage(error)
   } finally {
@@ -122,19 +125,22 @@ async function removeCategory() {
     <p>{{ loadError }}</p><Button label="Try again" outlined @click="load" />
   </div>
   <div v-else class="settings-grid">
-    <section class="panel" aria-labelledby="income-title">
-      <div class="panel-heading"><h2 id="income-title">Monthly income</h2></div>
-      <p id="income-hint" class="muted field-note">Spendlog uses this amount each month and adds any income transactions you log.</p>
-      <form class="entry-form" @submit.prevent="saveIncome">
-        <div class="field">
-          <label for="monthly-income">Base income (DZD)</label>
-          <InputNumber v-model="income" input-id="monthly-income" inputmode="decimal" :min="0"
-            :max-fraction-digits="2" aria-describedby="income-hint" />
-        </div>
-        <p v-if="incomeError" class="form-error" role="alert">{{ incomeError }}</p>
-        <Button type="submit" label="Save income" :loading="savingIncome" />
-      </form>
-    </section>
+    <div class="settings-stack">
+      <section class="panel" aria-labelledby="income-title">
+        <div class="panel-heading"><h2 id="income-title">Monthly income</h2></div>
+        <p id="income-hint" class="muted field-note">Spendlog uses this amount each month and adds any income transactions you log.</p>
+        <form class="entry-form" @submit.prevent="saveIncome">
+          <div class="field">
+            <label for="monthly-income">Base income (DZD)</label>
+            <InputNumber v-model="income" input-id="monthly-income" inputmode="decimal" :min="0"
+              :max-fraction-digits="2" aria-describedby="income-hint" />
+          </div>
+          <p v-if="incomeError" class="form-error" role="alert">{{ incomeError }}</p>
+          <Button type="submit" label="Save income" :loading="savingIncome" />
+        </form>
+      </section>
+      <OpeningBalanceForm v-if="account" :account="account" />
+    </div>
 
     <section class="panel" aria-labelledby="categories-title">
       <div class="panel-heading"><h2 id="categories-title">Categories</h2>
@@ -177,4 +183,3 @@ async function removeCategory() {
     </template>
   </Dialog>
 </template>
-

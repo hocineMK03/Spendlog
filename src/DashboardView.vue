@@ -8,7 +8,7 @@ import ProgressBar from 'primevue/progressbar'
 import FinanceChart from './components/FinanceChart.vue'
 import ActivityTable from './components/ActivityTable.vue'
 import { useSpendlog } from './store'
-import { money, monthLabel, percentage, signed } from './format'
+import { dateLabel, money, monthLabel, percentage, signed } from './format'
 
 const props = defineProps<{ dark: boolean }>()
 const store = useSpendlog()
@@ -22,7 +22,7 @@ const metrics = computed(() => {
   return [
     { label: 'Income', value: money(monthly.income), change: previous ? signed(monthly.income - previous.income, money) : '', icon: ArrowDownLeft },
     { label: 'Expenses', value: money(monthly.expenses), change: previous ? signed(monthly.expenses - previous.expenses, money) : '', icon: ArrowUpRight },
-    { label: 'Balance', value: money(monthly.balance), change: previous ? signed(monthly.balance - previous.balance, money) : '', icon: Wallet },
+    { label: 'Monthly balance', value: money(monthly.balance), change: previous ? signed(monthly.balance - previous.balance, money) : '', icon: Wallet },
     { label: 'Savings rate', value: percentage(monthly.savings_rate), change: previous ? signed(monthly.savings_rate - previous.savings_rate, value => value.toFixed(2) + ' pp') : '', icon: Gauge },
   ]
 })
@@ -84,6 +84,15 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
     <p>{{ store.error }}</p><Button label="Try again" outlined @click="store.loadDashboard(store.month)" />
   </div>
   <template v-else-if="store.dashboard">
+    <section class="panel account-summary" aria-labelledby="account-title">
+      <div>
+        <h2 id="account-title">Current account balance</h2>
+        <p v-if="store.dashboard.account.balance !== null" class="muted">As of {{ dateLabel(store.dashboard.account.as_of) }}</p>
+        <p v-else class="muted">Set your opening balance to track how much money you have.</p>
+      </div>
+      <strong v-if="store.dashboard.account.balance !== null" class="account-value">{{ money(store.dashboard.account.balance) }}</strong>
+      <a v-else class="account-link" href="#settings">Set opening balance</a>
+    </section>
     <section class="metric-grid" aria-label="Monthly figures">
       <article v-for="(metric, index) in metrics" :key="metric.label" class="panel metric" :class="{ 'metric-primary': index === 2 }">
         <div class="metric-head"><span>{{ metric.label }}</span><component :is="metric.icon" :size="18" /></div>
@@ -150,5 +159,3 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
     </div>
   </template>
 </template>
-
-

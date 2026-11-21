@@ -14,10 +14,10 @@ export function today(now = new Date()) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
 }
 
-export function minorUnits(value: number | null) {
+export function minorUnits(value: number | null, allowNegative = false) {
   if (value === null || !Number.isFinite(value)) throw new Error('Enter an amount.')
   const minor = Math.round(value * 100)
-  if (!Number.isSafeInteger(minor) || minor < 0) throw new Error('Enter a valid amount.')
+  if (!Number.isSafeInteger(minor) || (!allowNegative && minor < 0)) throw new Error('Enter a valid amount.')
   return minor
 }
 

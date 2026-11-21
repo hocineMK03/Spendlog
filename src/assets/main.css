@@ -155,3 +155,8 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
   .settings-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
 }
 
+.settings-stack { display: grid; gap: .85rem; min-width: 0; }
+.account-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; margin-bottom: .85rem; }
+.account-summary p { margin-top: .25rem; font-size: .9rem; }
+.account-value { font-size: clamp(1.25rem, 3vw, 1.75rem); overflow-wrap: anywhere; }
+.account-link { color: var(--accent); font-weight: 700; text-decoration: underline; }

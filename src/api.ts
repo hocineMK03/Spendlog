@@ -15,6 +15,8 @@ export interface Comparison {
   previous: Summary | null
   categories: { category_id: number; category: string; current: number; previous: number; difference: number; percent_change: number | null }[]
 }
+export interface OpeningBalance { opening_balance: number; opening_date: string }
+export interface Account { opening_balance: number | null; opening_date: string | null; balance: number | null; as_of: string }
 export interface Filters { category_id?: number; type?: TransactionType }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -40,6 +42,8 @@ function query(path: string, values: Record<string, string | number | undefined>
 }
 
 export const api = {
+  account: (signal?: AbortSignal) => request<Account>('/account', { signal }),
+  saveOpeningBalance: (body: OpeningBalance) => write<OpeningBalance>('/account', 'PUT', body),
   categories: () => request<Category[]>('/categories'),
   saveCategory: (body: CategoryInput, id?: number) =>
     id === undefined ? write<Category>('/categories', 'POST', body) : write<Category>('/categories/' + id, 'PUT', body),

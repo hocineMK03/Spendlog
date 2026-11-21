@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import { api, type Category, type Comparison, type Health, type Monthly, type Summary, type Transaction } from './api'
+import { api, type Account, type Category, type Comparison, type Health, type Monthly, type Summary, type Transaction } from './api'
 import { errorMessage, today } from './format'
 
 interface DashboardData {
+  account: Account
   monthly: Monthly
   history: Summary[]
   compare: Comparison
@@ -30,12 +31,12 @@ export const useSpendlog = defineStore('spendlog', () => {
     error.value = ''
     dashboard.value = null
     try {
-      const [monthly, history, compare, daily, top, recent, health] = await Promise.all([
+      const [monthly, history, compare, daily, top, recent, health, account] = await Promise.all([
         api.monthly(selectedMonth, signal), api.history(selectedMonth, signal), api.compare(selectedMonth, signal),
         api.daily(selectedMonth, signal), api.top(selectedMonth, signal), api.transactions(selectedMonth, {}, signal),
-        api.health(selectedMonth, signal),
+        api.health(selectedMonth, signal), api.account(signal),
       ])
-      if (!signal.aborted) dashboard.value = { monthly, history, compare, daily, top, recent: recent.slice(0, 5), health }
+      if (!signal.aborted) dashboard.value = { account, monthly, history, compare, daily, top, recent: recent.slice(0, 5), health }
     } catch (failure) {
       if (!signal.aborted) error.value = errorMessage(failure)
     } finally {
