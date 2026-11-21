@@ -38,12 +38,6 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
 
         CREATE INDEX IF NOT EXISTS transactions_date_idx ON transactions(date);
 
-        CREATE TABLE IF NOT EXISTS settings (
-          id INTEGER PRIMARY KEY CHECK (id = 1),
-          monthly_income INTEGER NOT NULL CHECK (monthly_income >= 0)
-        );
-        INSERT OR IGNORE INTO settings VALUES (1, 7000000);
-
         CREATE TABLE IF NOT EXISTS account (
           id INTEGER PRIMARY KEY CHECK (id = 1),
           opening_balance INTEGER NOT NULL,

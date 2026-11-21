@@ -46,10 +46,10 @@ const stats: FastifyPluginAsync = async (app) => {
       FROM months WHERE offset + 1 < @count AND month > '0000-01'
     ), totals AS (
       SELECT m.month,
-        s.monthly_income + COALESCE(SUM(t.amount) FILTER (WHERE t.type = 'income'), 0) AS income,
+        COALESCE(SUM(t.amount) FILTER (WHERE t.type = 'income'), 0) AS income,
         COALESCE(SUM(t.amount) FILTER (WHERE t.type = 'expense'), 0) AS expenses,
         COALESCE(SUM(t.amount) FILTER (WHERE t.type = 'expense' AND c.type = 'saving'), 0) AS allocated_savings
-      FROM months AS m CROSS JOIN settings AS s
+      FROM months AS m
       LEFT JOIN transactions AS t ON t.date BETWEEN m.month || '-01' AND m.month || '-31'
       LEFT JOIN categories AS c ON c.id = t.category_id
       GROUP BY m.month
@@ -168,11 +168,12 @@ const stats: FastifyPluginAsync = async (app) => {
     const [start, end] = monthBounds(query.month)
     const allocations = budget.all({ start, end, income: current.income, balance: current.balance }) as Budget[]
     const savings = current.savings_rate
-    const reasons = [`Savings are ${savings}% of income, with a 20% target.`]
+    const reasons = [current.income > 0
+      ? `Savings are ${savings}% of income, with a 20% target.`
+      : 'No income has been recorded for this month.']
     const overBudget = allocations.filter(({ type, actual, target }) => type !== 'saving' && actual > target)
     for (const item of overBudget) reasons.push(`${item.type === 'need' ? 'Needs' : 'Wants'} are ${item.actual}% of income, above the ${item.target}% target.`)
     if (current.balance < 0) reasons.push('Expenses exceed income.')
-    if (current.income === 0) reasons.push('No income is configured or recorded for this month.')
     if (previous) {
       for (const item of getComparison(current.month, previous.month)) {
         if (item.previous > 0 && item.difference / item.previous > 0.3) {
@@ -181,7 +182,10 @@ const stats: FastifyPluginAsync = async (app) => {
       }
     }
 
-    const status = current.balance < 0 || savings < 10 ? 'bad' : savings < 20 || overBudget.length ? 'warning' : 'good'
+    const status = current.income === 0 && current.expenses === 0
+      ? 'warning'
+      : current.balance < 0 || savings < 10 ? 'bad'
+      : savings < 20 || overBudget.length ? 'warning' : 'good'
     const savingsPoints = Math.min(50, Math.max(0, savings * 2.5))
     const score = current.income === 0 || current.balance < 0 ? 0 : Math.round(savingsPoints + 25 * (2 - overBudget.length))
     return { status, score, reasons }

@@ -19,30 +19,49 @@ const expenses = [
   ['Shopping', 19, 2550, 'Home supplies'],
 ] as const
 
+function seedExpenses() {
+  if (app.db.prepare('SELECT 1 FROM transactions LIMIT 1').get()) return
+
+  const category = app.db.prepare('SELECT id FROM categories WHERE name = ?')
+  const insert = app.db.prepare(
+    'INSERT INTO transactions (amount, type, category_id, date, note) VALUES (?, ?, ?, ?, ?)',
+  )
+  const now = new Date()
+  for (const [offset, factor] of [[2, 0.91], [1, 1.08], [0, 1]] as const) {
+    const month = new Date(now.getFullYear(), now.getMonth() - offset, 1)
+    for (const [name, day, amount, note] of expenses) {
+      const row = category.get(name) as { id: number }
+      const date = new Date(month.getFullYear(), month.getMonth(), offset ? day : Math.min(day, now.getDate()))
+      insert.run(Math.round(amount * (day === 1 ? 1 : factor) * 100), 'expense', row.id, localDate(date), note)
+    }
+    if (offset === 1) {
+      const row = category.get('Other') as { id: number }
+      month.setDate(10)
+      insert.run(850000, 'income', row.id, localDate(month), 'Freelance work')
+    }
+  }
+}
+
 async function seed() {
   try {
     await app.ready()
     app.db.transaction(() => {
-      if (app.db.prepare('SELECT 1 FROM transactions LIMIT 1').get()) return
-
-      const category = app.db.prepare('SELECT id FROM categories WHERE name = ?')
-      const insert = app.db.prepare(
-        'INSERT INTO transactions (amount, type, category_id, date, note) VALUES (?, ?, ?, ?, ?)',
-      )
-      const now = new Date()
-      for (const [offset, factor] of [[2, 0.91], [1, 1.08], [0, 1]] as const) {
-        const month = new Date(now.getFullYear(), now.getMonth() - offset, 1)
-        for (const [name, day, amount, note] of expenses) {
-          const row = category.get(name) as { id: number }
-          const date = new Date(month.getFullYear(), month.getMonth(), offset ? day : Math.min(day, now.getDate()))
-          insert.run(Math.round(amount * (day === 1 ? 1 : factor) * 100), 'expense', row.id, localDate(date), note)
-        }
-        if (offset === 1) {
-          const row = category.get('Other') as { id: number }
-          month.setDate(10)
-          insert.run(850000, 'income', row.id, localDate(month), 'Freelance work')
-        }
-      }
+      seedExpenses()
+      app.db.exec(`
+        WITH demo_months AS (
+          SELECT substr(date, 1, 7) AS month, ROW_NUMBER() OVER (ORDER BY substr(date, 1, 7)) AS position
+          FROM transactions WHERE type = 'expense' AND note = 'Monthly rent'
+          GROUP BY substr(date, 1, 7)
+        )
+        INSERT INTO transactions (amount, type, category_id, date, note)
+        SELECT CASE position WHEN 1 THEN 6500000 WHEN 2 THEN 7800000 ELSE 7200000 END,
+          'income', c.id, month || '-01', 'Demo salary'
+        FROM demo_months CROSS JOIN categories AS c
+        WHERE c.name = 'Other' AND NOT EXISTS (
+          SELECT 1 FROM transactions AS t
+          WHERE t.type = 'income' AND t.note = 'Demo salary' AND substr(t.date, 1, 7) = month
+        );
+      `)
     }).immediate()
     console.log(`Demo database ready at ${databasePath}`)
   } finally {
