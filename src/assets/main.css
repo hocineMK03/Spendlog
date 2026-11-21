@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-
 :root {
-  font-family: 'DM Sans', system-ui, sans-serif; color: #172b25; background: #eff4f1;
+  font-family: 'DM Sans Variable', system-ui, sans-serif; color: #172b25; background: #eff4f1;
   --bg: #eff4f1; --panel: #fff; --text: #172b25; --muted: #536962; --line: #dce7e1;
   --accent: #17634f; --accent-soft: #e5f4ed; --nav: #123b33; --nav-text: #ddf1e8;
   --positive: #087455; --danger: #ac3533; --shadow: 0 2px 6px rgb(20 64 50 / 4%);
@@ -17,14 +15,14 @@
 body { margin: 0; min-width: 320px; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; }
-h1, h2, strong { font-family: 'Manrope', system-ui, sans-serif; }
+h1, h2, strong { font-family: 'Manrope Variable', system-ui, sans-serif; }
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.85rem, 4vw, 2.65rem); letter-spacing: -.05em; line-height: 1.12; font-weight: 800; }
 h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 :focus-visible { outline: 2px solid #1eab84; outline-offset: 3px; }
 .app-shell { min-height: 100dvh; }
 .sidebar { background: var(--nav); color: var(--nav-text); }
-.brand, .mobile-brand { display: flex; align-items: center; gap: .65rem; font: 800 1.2rem 'Manrope', system-ui, sans-serif; letter-spacing: -.045em; }
+.brand, .mobile-brand { display: flex; align-items: center; gap: .65rem; font: 800 1.2rem 'Manrope Variable', system-ui, sans-serif; letter-spacing: -.045em; }
 .brand { display: none; }
 .brand-icon { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 11px; background: #9de3c6; color: #123b33; }
 .navigation { position: fixed; inset: auto 0 0; z-index: 10; display: flex; justify-content: space-around; background: var(--nav); padding: .38rem .45rem max(.38rem, env(safe-area-inset-bottom)); }
@@ -156,3 +154,4 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 @media (min-width: 1000px) {
   .settings-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
 }
+
