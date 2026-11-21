@@ -1,0 +1,115 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-21T00:00:00.000Z",
+  "__export_source": "spendlog",
+  "resources": [
+    {
+      "_id": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Spendlog Local",
+      "scope": "collection"
+    },
+    {
+      "_id": "req_00000000000000000000000000000001",
+      "_type": "request",
+      "parentId": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "name": "Health check",
+      "description": "",
+      "method": "GET",
+      "url": "http://127.0.0.1:3000/health",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_00000000000000000000000000000002",
+      "_type": "request",
+      "parentId": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "name": "List categories",
+      "description": "",
+      "method": "GET",
+      "url": "http://127.0.0.1:3000/categories",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_00000000000000000000000000000003",
+      "_type": "request",
+      "parentId": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "name": "Create category",
+      "description": "",
+      "method": "POST",
+      "url": "http://127.0.0.1:3000/categories",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Health\",\n  \"description\": \"Pharmacy and appointments\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_00000000000000000000000000000004",
+      "_type": "request",
+      "parentId": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "name": "Add expense",
+      "description": "Replace category_id with an ID from List categories or Create category. The amount is in minor units (2599 = 25.99).",
+      "method": "POST",
+      "url": "http://127.0.0.1:3000/transactions",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 2599,\n  \"category_id\": 1,\n  \"date\": \"2026-11-21\",\n  \"note\": \"Example expense\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_00000000000000000000000000000005",
+      "_type": "request",
+      "parentId": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "name": "List transactions by month",
+      "description": "",
+      "method": "GET",
+      "url": "http://127.0.0.1:3000/transactions?month=2026-11",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_00000000000000000000000000000006",
+      "_type": "request",
+      "parentId": "wrk_fcc89650647d482caf9b64d8abedd406",
+      "name": "Monthly totals by category",
+      "description": "",
+      "method": "GET",
+      "url": "http://127.0.0.1:3000/stats/by-category?month=2026-11",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 5
+    }
+  ]
+}
