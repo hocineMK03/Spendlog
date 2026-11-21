@@ -35,8 +35,8 @@ function submit() {
 <template>
   <form :class="['entry-form', { 'quick-form': quick }]" @submit.prevent="submit">
     <div v-if="!quick" class="field">
-      <label :for="id + '-type'">Type</label>
-      <Select v-model="type" :input-id="id + '-type'" :options="types" option-label="label" option-value="value" />
+      <label :id="id + '-type-label'">Type</label>
+      <Select v-model="type" :aria-labelledby="id + '-type-label'" :options="types" option-label="label" option-value="value" />
     </div>
     <div class="field">
       <label :for="id + '-amount'">Amount (DZD)</label>
@@ -44,8 +44,8 @@ function submit() {
         :min-fraction-digits="0" :max-fraction-digits="2" :use-grouping="false" placeholder="0.00" />
     </div>
     <div class="field">
-      <label :for="id + '-category'">Category</label>
-      <Select v-model="category" :input-id="id + '-category'" :options="categories" option-label="name" option-value="id"
+      <label :id="id + '-category-label'">Category</label>
+      <Select v-model="category" :aria-labelledby="id + '-category-label'" :options="categories" option-label="name" option-value="id"
         placeholder="Choose category" filter />
     </div>
     <div class="field">
@@ -61,3 +61,4 @@ function submit() {
       :label="quick ? 'Add expense' : initial ? 'Save changes' : 'Add transaction'" />
   </form>
 </template>
+

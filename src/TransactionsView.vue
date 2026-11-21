@@ -126,12 +126,12 @@ async function remove() {
     <div class="panel-heading"><h2 id="transactions-title">All transactions</h2></div>
     <div class="filters">
       <MonthPicker id="transaction-month" v-model="store.month" />
-      <div class="field"><label for="filter-category">Category</label>
-        <Select v-model="category" input-id="filter-category" :options="store.categories" option-label="name"
+      <div class="field"><label id="filter-category-label">Category</label>
+        <Select v-model="category" aria-labelledby="filter-category-label" :options="store.categories" option-label="name"
           option-value="id" placeholder="All categories" show-clear filter />
       </div>
-      <div class="field"><label for="filter-type">Type</label>
-        <Select v-model="type" input-id="filter-type" :options="types" option-label="label"
+      <div class="field"><label id="filter-type-label">Type</label>
+        <Select v-model="type" aria-labelledby="filter-type-label" :options="types" option-label="label"
           option-value="value" placeholder="All types" show-clear />
       </div>
     </div>
@@ -166,3 +166,4 @@ async function remove() {
     </template>
   </Dialog>
 </template>
+

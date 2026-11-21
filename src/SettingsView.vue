@@ -161,8 +161,8 @@ async function removeCategory() {
         <InputText v-model="name" id="category-name" maxlength="80" required /></div>
       <div class="field"><label for="category-description">Description <small>(optional)</small></label>
         <Textarea v-model="description" id="category-description" maxlength="300" rows="3" /></div>
-      <div class="field"><label for="category-type">Budget type</label>
-        <Select v-model="type" input-id="category-type" :options="options" option-label="label" option-value="value" /></div>
+      <div class="field"><label id="category-type-label">Budget type</label>
+        <Select v-model="type" aria-labelledby="category-type-label" :options="options" option-label="label" option-value="value" /></div>
       <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
       <Button type="submit" :label="editing ? 'Save changes' : 'Add category'" :loading="pending" />
     </form>
@@ -177,3 +177,4 @@ async function removeCategory() {
     </template>
   </Dialog>
 </template>
+
