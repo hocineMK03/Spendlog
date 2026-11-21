@@ -2,6 +2,7 @@ import Fastify from 'fastify'
 import db from './plugins/db'
 import categories from './routes/categories'
 import transactions from './routes/transactions'
+import stats from './routes/stats'
 
 export function buildApp({ databasePath = 'data/spendlog.sqlite', logger = true } = {}) {
   const app = Fastify({ logger })
@@ -9,6 +10,7 @@ export function buildApp({ databasePath = 'data/spendlog.sqlite', logger = true 
   app.register(db, { filename: databasePath })
   app.register(categories)
   app.register(transactions)
+  app.register(stats)
   app.get('/health', async () => ({ status: 'ok' }))
 
   return app
