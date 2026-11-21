@@ -19,6 +19,7 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
   try {
     db.pragma('foreign_keys = ON')
     db.transaction(() => {
+      const newDatabase = !db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'categories'").get()
       db.exec(`
         CREATE TABLE IF NOT EXISTS categories (
           id INTEGER PRIMARY KEY,
@@ -36,23 +37,38 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
         );
 
         CREATE INDEX IF NOT EXISTS transactions_date_idx ON transactions(date);
+
+        CREATE TABLE IF NOT EXISTS settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          monthly_income INTEGER NOT NULL CHECK (monthly_income >= 0)
+        );
+        INSERT OR IGNORE INTO settings VALUES (1, 7000000);
       `)
 
       const columns = db.pragma('table_info(categories)') as { name: string }[]
       if (!columns.some(({ name }) => name === 'description')) {
         db.exec('ALTER TABLE categories ADD COLUMN description TEXT')
       }
+      if (!columns.some(({ name }) => name === 'type')) {
+        db.exec(`
+          ALTER TABLE categories ADD COLUMN type TEXT NOT NULL DEFAULT 'want'
+            CHECK (type IN ('need', 'want', 'saving'));
+          UPDATE categories SET type = 'need' WHERE name IN ('Food', 'Transport', 'Housing');
+        `)
+      }
 
       db.exec(`
         CREATE UNIQUE INDEX IF NOT EXISTS categories_name_nocase_idx
           ON categories(name COLLATE NOCASE);
+      `)
 
-        INSERT OR IGNORE INTO categories (name, description) VALUES
-          ('Food', 'Groceries, meals, and drinks'),
-          ('Transport', 'Fuel, fares, and rides'),
-          ('Housing', 'Rent, utilities, and home maintenance'),
-          ('Shopping', 'Clothing, electronics, and household purchases'),
-          ('Other', 'Expenses that do not fit another category');
+      if (newDatabase) db.exec(`
+        INSERT OR IGNORE INTO categories (name, description, type) VALUES
+          ('Food', 'Groceries, meals, and drinks', 'need'),
+          ('Transport', 'Fuel, fares, and rides', 'need'),
+          ('Housing', 'Rent, utilities, and home maintenance', 'need'),
+          ('Shopping', 'Clothing, electronics, and household purchases', 'want'),
+          ('Other', 'Expenses that do not fit another category', 'want');
       `)
     }).immediate()
   } catch (error) {
