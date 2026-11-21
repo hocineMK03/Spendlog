@@ -1,4 +1,10 @@
 node_modules/
 dist/
 data/
-spendlog.insomnia.json
+.playwright-mcp/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+spendlog-????-??-??.json
+spendlog-before-import-*.json
