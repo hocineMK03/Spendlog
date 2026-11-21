@@ -152,3 +152,7 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
   .quick-form { grid-template-columns: 1fr 1.25fr 1fr 1.4fr auto; }
   .quick-form > button { grid-column: 5; grid-row: 1; white-space: nowrap; }
 }
+.settings-grid { display: grid; gap: .85rem; align-items: start; }
+@media (min-width: 1000px) {
+  .settings-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
+}

@@ -1,42 +1,46 @@
-# frontend
+# Spendlog frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+The mobile-first Vue dashboard uses Vue 3, TypeScript, Pinia, PrimeVue and Chart.js. The frontend and backend are sibling projects.
 
-## Recommended IDE Setup
+## Run locally
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+In PowerShell, start Fastify:
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+~~~powershell
+cd C:\projects\spendlog\backend
+npm ci
 npm run dev
-```
+~~~
 
-### Type-Check, Compile and Minify for Production
+In a second terminal, start Vue:
 
-```sh
-npm run build
-```
+~~~powershell
+cd C:\projects\spendlog\frontend
+npm ci
+npm run dev
+~~~
+
+Open the URL printed by Vite (usually http://localhost:5173). Vite forwards /api requests to Fastify at http://127.0.0.1:3000.
+
+## Use demo data
+
+Run these commands in the backend folder with the previous Fastify process stopped:
+
+~~~powershell
+npm run seed
+$env:SPENDLOG_DB_PATH = 'data/demo.sqlite'
+npm run dev
+~~~
+
+In the same PowerShell session, stop Fastify and run Remove-Item Env:SPENDLOG_DB_PATH before restarting to use your personal database again.
+
+## Structure
+
+- src/App.vue — navigation and appearance
+- src/DashboardView.vue — monthly figures, charts and budget health
+- src/TransactionsView.vue — filters, quick entry and transaction management
+- src/SettingsView.vue — base income and categories
+- src/api.ts and src/store.ts — Fastify client and shared Pinia state
+- src/components/ — forms, tables, picker and charts
+
+Run npm run build to type-check and build. With Fastify running, npm run preview serves the built frontend locally.
