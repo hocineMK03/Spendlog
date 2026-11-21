@@ -3,19 +3,15 @@ import { computed, watch } from 'vue'
 import { Activity, ArrowDownLeft, ArrowUpRight, Coins, Gauge, HeartPulse, Wallet } from 'lucide-vue-next'
 import type { ChartData, ChartOptions } from 'chart.js'
 import Button from 'primevue/button'
-import DatePicker from 'primevue/datepicker'
+import MonthPicker from './components/MonthPicker.vue'
 import ProgressBar from 'primevue/progressbar'
 import FinanceChart from './components/FinanceChart.vue'
 import ActivityTable from './components/ActivityTable.vue'
 import { useSpendlog } from './store'
-import { money, monthLabel, percentage, signed, today } from './format'
+import { money, monthLabel, percentage, signed } from './format'
 
 const props = defineProps<{ dark: boolean }>()
 const store = useSpendlog()
-const monthInput = computed({
-  get: () => new Date(store.month + '-01T00:00:00'),
-  set: (value: Date | null) => { if (value) store.month = today(value).slice(0, 7) },
-})
 watch(() => store.month, (month) => { void store.loadDashboard(month) }, { immediate: true })
 
 const metrics = computed(() => {
@@ -81,10 +77,7 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
 <template>
   <header class="page-heading">
     <div><h1>Dashboard</h1><p>{{ monthLabel(store.month, true) }} overview</p></div>
-    <div class="month-control">
-      <label for="dashboard-month">Month</label>
-      <DatePicker v-model="monthInput" input-id="dashboard-month" view="month" date-format="M yy" show-icon :manual-input="false" />
-    </div>
+    <MonthPicker id="dashboard-month" v-model="store.month" />
   </header>
   <div v-if="store.loading" class="panel empty" role="status">Loading your overview…</div>
   <div v-else-if="store.error" class="panel empty" role="alert">
@@ -157,4 +150,5 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
     </div>
   </template>
 </template>
+
 

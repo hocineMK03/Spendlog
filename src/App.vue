@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
-import { LayoutGrid, Moon, Sun, Wallet } from 'lucide-vue-next'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import { LayoutGrid, Moon, ReceiptText, Sun, Wallet } from 'lucide-vue-next'
 import Button from 'primevue/button'
-import DashboardView from './DashboardView.vue'
+const DashboardView = defineAsyncComponent(() => import('./DashboardView.vue'))
+const TransactionsView = defineAsyncComponent(() => import('./TransactionsView.vue'))
+const hash = ref(location.hash)
+const page = computed(() => hash.value === '#transactions' ? 'transactions' : 'dashboard')
+function navigate() { hash.value = location.hash; window.scrollTo(0, 0) }
+onMounted(() => window.addEventListener('hashchange', navigate))
+onUnmounted(() => window.removeEventListener('hashchange', navigate))
 
 const saved = localStorage.getItem('spendlog-theme')
 const dark = ref(saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
@@ -18,8 +24,8 @@ watchEffect(() => {
     <aside class="sidebar">
       <a class="brand" href="#dashboard"><span class="brand-icon"><Wallet :size="21" /></span>Spendlog</a>
       <nav class="navigation" aria-label="Main navigation">
-        <a href="#dashboard" aria-current="page"><LayoutGrid :size="19" />Dashboard</a>
-      </nav>
+        <a href="#dashboard" v-bind:aria-current="page === 'dashboard' ? 'page' : undefined"><LayoutGrid :size="19" />Dashboard</a>
+      <a href="#transactions" :aria-current="page === 'transactions' ? 'page' : undefined"><ReceiptText :size="19" />Transactions</a></nav>
     </aside>
     <main class="workspace">
       <div class="topbar">
@@ -28,7 +34,8 @@ watchEffect(() => {
           <Sun v-if="dark" :size="20" /><Moon v-else :size="20" />
         </Button>
       </div>
-      <DashboardView :dark="dark" />
+      <TransactionsView v-if="page === 'transactions'" /><DashboardView v-else :dark="dark" />
     </main>
   </div>
 </template>
+
