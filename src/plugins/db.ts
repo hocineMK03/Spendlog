@@ -43,6 +43,12 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
           monthly_income INTEGER NOT NULL CHECK (monthly_income >= 0)
         );
         INSERT OR IGNORE INTO settings VALUES (1, 7000000);
+
+        CREATE TABLE IF NOT EXISTS account (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          opening_balance INTEGER NOT NULL,
+          opening_date TEXT NOT NULL
+        );
       `)
 
       const columns = db.pragma('table_info(categories)') as { name: string }[]
