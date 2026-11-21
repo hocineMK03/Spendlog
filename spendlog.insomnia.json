@@ -18,7 +18,7 @@
       "name": "Health check",
       "description": "",
       "method": "GET",
-      "url": "http://127.0.0.1:3000/health",
+      "url": "http://127.0.0.1:3002/health",
       "body": {},
       "parameters": [],
       "headers": [],
@@ -32,7 +32,7 @@
       "name": "List categories",
       "description": "",
       "method": "GET",
-      "url": "http://127.0.0.1:3000/categories",
+      "url": "http://127.0.0.1:3002/categories",
       "body": {},
       "parameters": [],
       "headers": [],
@@ -46,7 +46,7 @@
       "name": "Create category",
       "description": "",
       "method": "POST",
-      "url": "http://127.0.0.1:3000/categories",
+      "url": "http://127.0.0.1:3002/categories",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"name\": \"Health\",\n  \"description\": \"Pharmacy and appointments\"\n}"
@@ -68,7 +68,7 @@
       "name": "Add expense",
       "description": "Replace category_id with an ID from List categories or Create category. The amount is in minor units (2599 = 25.99).",
       "method": "POST",
-      "url": "http://127.0.0.1:3000/transactions",
+      "url": "http://127.0.0.1:3002/transactions",
       "body": {
         "mimeType": "application/json",
         "text": "{\n  \"amount\": 2599,\n  \"category_id\": 1,\n  \"date\": \"2026-11-21\",\n  \"note\": \"Example expense\"\n}"
@@ -90,7 +90,7 @@
       "name": "List transactions by month",
       "description": "",
       "method": "GET",
-      "url": "http://127.0.0.1:3000/transactions?month=2026-11",
+      "url": "http://127.0.0.1:3002/transactions?month=2026-11",
       "body": {},
       "parameters": [],
       "headers": [],
@@ -104,7 +104,7 @@
       "name": "Monthly totals by category",
       "description": "",
       "method": "GET",
-      "url": "http://127.0.0.1:3000/stats/by-category?month=2026-11",
+      "url": "http://127.0.0.1:3002/stats/by-category?month=2026-11",
       "body": {},
       "parameters": [],
       "headers": [],
