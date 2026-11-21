@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ~~~
 
-Open the URL printed by Vite (usually http://localhost:5173). Vite forwards /api requests to Fastify at http://127.0.0.1:3000.
+Open the URL printed by Vite (usually http://localhost:5173). Vite forwards /api requests to Fastify at http://127.0.0.1:3002. To use a different backend port, set SPENDLOG_PORT for Fastify and SPENDLOG_API_URL for Vite before starting them.
 
 ## Use demo data
 
@@ -44,3 +44,4 @@ In the same PowerShell session, stop Fastify and run Remove-Item Env:SPENDLOG_DB
 - src/components/ — forms, tables, picker and charts
 
 Run npm run build to type-check and build. With Fastify running, npm run preview serves the built frontend locally.
+
