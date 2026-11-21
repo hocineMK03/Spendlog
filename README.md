@@ -7,9 +7,11 @@ A local personal finance tracker with a Fastify API, a Vue frontend, and a SQLit
 From the repository root, install dependencies:
 
 ~~~sh
-npm --prefix backend ci
+npm --prefix backend ci --ignore-scripts
 npm --prefix frontend ci
 ~~~
+
+The backend uses the native SQLite binary bundled with better-sqlite3. The backend install flag prevents npm from unnecessarily invoking node-gyp. Use the regular install command for the frontend.
 
 In one terminal, start the backend:
 

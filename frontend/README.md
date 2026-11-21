@@ -8,7 +8,7 @@ In PowerShell, start Fastify:
 
 ~~~powershell
 cd C:\projects\spendlog\backend
-npm ci
+npm ci --ignore-scripts
 npm run dev
 ~~~
 
