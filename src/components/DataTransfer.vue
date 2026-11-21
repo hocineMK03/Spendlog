@@ -101,7 +101,7 @@ function describe(balance: OpeningBalance | null) {
         <summary>Show matching dates</summary>
         <ul><li v-for="date in preview.replaced_dates" :key="date">{{ date }}</li></ul>
       </details>
-      <p>Categories with matching names will use the details from the file. Spendlog saves a backup before importing.</p>
+      <p>Categories with matching names and transaction types will use the details from the file. Spendlog saves a backup before importing.</p>
       <fieldset v-if="preview.opening_balance_conflict" class="balance-choice" :disabled="busy">
         <legend>Which opening balance should Spendlog keep?</legend>
         <label><input v-model="choice" type="radio" value="local"> Local · {{ describe(preview.local_account) }}</label>

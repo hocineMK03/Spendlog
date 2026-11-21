@@ -1,7 +1,7 @@
 export type CategoryType = 'need' | 'want' | 'saving'
 export type TransactionType = 'expense' | 'income'
-export interface CategoryInput { name: string; description?: string; type: CategoryType }
-export interface Category extends Omit<CategoryInput, 'description'> { id: number; description: string | null }
+export interface CategoryInput { name: string; description?: string; kind: TransactionType; type?: CategoryType }
+export interface Category extends Omit<CategoryInput, 'description' | 'type'> { id: number; description: string | null; type: CategoryType | null }
 export interface TransactionInput { amount: number; category_id: number; date: string; type: TransactionType; note?: string }
 export interface Transaction extends Omit<TransactionInput, 'note'> { id: number; category: string; note: string | null }
 export interface Summary { month: string; income: number; expenses: number; balance: number; savings_rate: number }

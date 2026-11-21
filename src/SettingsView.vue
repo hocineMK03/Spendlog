@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -9,7 +9,7 @@ import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
 import DataTransfer from './components/DataTransfer.vue'
 import OpeningBalanceForm from './components/OpeningBalanceForm.vue'
-import { api, type Account, type Category, type CategoryType } from './api'
+import { api, type Account, type Category, type CategoryType, type TransactionType } from './api'
 import { errorMessage } from './format'
 import { useSpendlog } from './store'
 
@@ -25,7 +25,12 @@ const editing = ref<Category | null>(null)
 const deleting = ref<Category | null>(null)
 const name = ref('')
 const description = ref('')
+const kind = ref<TransactionType>('expense')
 const type = ref<CategoryType>('want')
+const groups = computed(() => [
+  { kind: 'expense' as const, title: 'Expense categories', categories: store.categories.filter((row) => row.kind === 'expense') },
+  { kind: 'income' as const, title: 'Income categories', categories: store.categories.filter((row) => row.kind === 'income') },
+])
 const options = [
   { value: 'need', label: 'Need' }, { value: 'want', label: 'Want' }, { value: 'saving', label: 'Saving' },
 ]
@@ -47,7 +52,8 @@ async function load() {
 
 onMounted(load)
 
-function openEditor(category: Category | null) {
+function openEditor(category: Category | null, group: TransactionType) {
+  kind.value = group
   actionError.value = ''
   editing.value = category
   name.value = category?.name ?? ''
@@ -62,7 +68,7 @@ async function saveCategory() {
   notice.value = ''
   try {
     if (!name.value.trim()) throw new Error('Enter a category name.')
-    const category = await api.saveCategory({ name: name.value, description: description.value, type: type.value }, editing.value?.id)
+    const category = await api.saveCategory({ name: name.value, description: description.value, kind: kind.value, type: kind.value === 'expense' ? type.value : undefined }, editing.value?.id)
     store.categories = [...store.categories.filter(({ id }) => id !== category.id), category]
       .sort((a, b) => a.name.localeCompare(b.name))
     notice.value = editing.value ? 'Category updated.' : 'Category added.'
@@ -108,34 +114,38 @@ async function removeCategory() {
   <div v-else class="settings-grid">
     <OpeningBalanceForm v-if="account" :account="account" />
 
-    <section class="panel" aria-labelledby="categories-title">
-      <div class="panel-heading"><h2 id="categories-title">Categories</h2>
-        <Button outlined @click="openEditor(null)"><Plus :size="17" /> Add category</Button>
-      </div>
-      <p v-if="!store.categories.length" class="empty">No categories yet. Add one to start recording expenses.</p>
-      <ul v-else class="record-list">
-        <li v-for="category in store.categories" :key="category.id">
-          <div class="record-text"><strong>{{ category.name }}</strong><small v-if="category.description">{{ category.description }}</small></div>
-          <Tag :severity="severities[category.type]" :value="labels[category.type]" rounded />
-          <div class="row-actions">
-            <Button text rounded severity="secondary" :aria-label="'Edit ' + category.name" @click="openEditor(category)"><Pencil :size="17" /></Button>
-            <Button text rounded severity="danger" :aria-label="'Delete ' + category.name" @click="openDelete(category)"><Trash2 :size="17" /></Button>
-          </div>
-        </li>
-      </ul>
-    </section>
+    <div class="category-groups">
+      <section v-for="group in groups" :key="group.kind" class="panel" :aria-labelledby="group.kind + '-categories'">
+        <div class="panel-heading">
+          <h2 :id="group.kind + '-categories'">{{ group.title }}</h2>
+          <Button outlined @click="openEditor(null, group.kind)"><Plus :size="17" /> Add {{ group.kind }} category</Button>
+        </div>
+        <p v-if="!group.categories.length" class="empty">No {{ group.kind }} categories yet.</p>
+        <ul v-else class="record-list">
+          <li v-for="category in group.categories" :key="category.id">
+            <div class="record-text"><strong>{{ category.name }}</strong><small v-if="category.description">{{ category.description }}</small></div>
+            <Tag v-if="category.type" :severity="severities[category.type]" :value="labels[category.type]" rounded />
+            <div v-else></div>
+            <div class="row-actions">
+              <Button text rounded severity="secondary" :aria-label="'Edit ' + category.name" @click="openEditor(category, group.kind)"><Pencil :size="17" /></Button>
+              <Button text rounded severity="danger" :aria-label="'Delete ' + category.name" @click="openDelete(category)"><Trash2 :size="17" /></Button>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
   </div>
 
   <DataTransfer @imported="load" />
 
-  <Dialog v-model:visible="showEditor" modal :header="editing ? 'Edit category' : 'Add category'"
+  <Dialog v-model:visible="showEditor" modal :header="(editing ? 'Edit ' : 'Add ') + kind + ' category'"
     :closable="!pending" :close-on-escape="!pending" class="form-dialog">
     <form class="entry-form" @submit.prevent="saveCategory">
       <div class="field"><label for="category-name">Name</label>
         <InputText v-model="name" id="category-name" maxlength="80" required /></div>
       <div class="field"><label for="category-description">Description <small>(optional)</small></label>
         <Textarea v-model="description" id="category-description" maxlength="300" rows="3" /></div>
-      <div class="field"><label id="category-type-label">Budget type</label>
+      <div v-if="kind === 'expense'" class="field"><label id="category-type-label">Budget type</label>
         <Select v-model="type" aria-labelledby="category-type-label" :options="options" option-label="label" option-value="value" /></div>
       <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
       <Button type="submit" :label="editing ? 'Save changes' : 'Add category'" :loading="pending" />

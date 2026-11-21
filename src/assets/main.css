@@ -171,3 +171,5 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 .import-preview summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .import-preview ul { max-height: 9rem; overflow: auto; margin-block: .35rem; }
 .balance-choice { min-inline-size: 0; display: grid; gap: .4rem; margin: 0; border: 1px solid var(--line); border-radius: .5rem; }
+.category-groups { display: grid; gap: .85rem; min-width: 0; }
+.category-groups .panel-heading { flex-wrap: wrap; }

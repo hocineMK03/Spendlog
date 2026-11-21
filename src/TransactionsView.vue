@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import MonthPicker from './components/MonthPicker.vue'
 import TransactionForm from './components/TransactionForm.vue'
-import { api, type Transaction, type TransactionInput, type TransactionType } from './api'
+import { api, type Category, type Transaction, type TransactionInput, type TransactionType } from './api'
 import { dateLabel, errorMessage, money } from './format'
 import { useSpendlog } from './store'
 
@@ -14,6 +14,11 @@ const store = useSpendlog()
 const category = ref<number | null>(null)
 const type = ref<TransactionType | null>(null)
 const types = [{ label: 'Expenses', value: 'expense' }, { label: 'Income', value: 'income' }]
+const matchingCategories = computed(() => store.categories.filter((item) => !type.value || item.kind === type.value))
+const categoryLabel = (item: Category) => type.value ? item.name : item.name + ' (' + item.kind + ')'
+watch(type, () => {
+  if (!matchingCategories.value.some(({ id }) => id === category.value)) category.value = null
+})
 const rows = ref<Transaction[]>([])
 const loading = ref(false)
 const listError = ref('')
@@ -122,7 +127,6 @@ async function remove() {
 
   <section class="panel quick-panel" aria-labelledby="quick-title">
     <div class="panel-heading"><h2 id="quick-title">Quick add expense</h2></div>
-    <p v-if="!store.categories.length" class="muted field-note">You need a category before adding an expense. <a href="#settings">Manage categories</a></p>
     <TransactionForm :key="quickKey" quick :categories="store.categories" :busy="pending" :error="quickError"
       @save="save($event, true)" />
   </section>
@@ -132,7 +136,7 @@ async function remove() {
     <div class="filters">
       <MonthPicker id="transaction-month" v-model="store.month" />
       <div class="field"><label id="filter-category-label">Category</label>
-        <Select v-model="category" aria-labelledby="filter-category-label" :options="store.categories" option-label="name"
+        <Select v-model="category" aria-labelledby="filter-category-label" :options="matchingCategories" :option-label="categoryLabel"
           option-value="id" placeholder="All categories" show-clear filter />
       </div>
       <div class="field"><label id="filter-type-label">Type</label>
