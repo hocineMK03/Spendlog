@@ -38,6 +38,10 @@ In the same PowerShell session, stop Fastify and run Remove-Item Env:SPENDLOG_DB
 
 Open Transactions and choose Add income. Enter the amount and the date you received it. The dashboard totals the income recorded in each month, and the account balance includes income received on or after your opening date.
 
+## Transfer data
+
+In Settings, download a JSON export. On the destination laptop, choose the file, review the matching dates and confirm. The file replaces all transactions on matching dates and adds transactions on new dates. Other local dates stay. Spendlog saves a copy of the pre-import data in a backups folder next to the SQLite database.
+
 ## Structure
 
 - src/App.vue — navigation and appearance

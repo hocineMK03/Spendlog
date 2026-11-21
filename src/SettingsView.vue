@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
+import DataTransfer from './components/DataTransfer.vue'
 import OpeningBalanceForm from './components/OpeningBalanceForm.vue'
 import { api, type Account, type Category, type CategoryType } from './api'
 import { errorMessage } from './format'
@@ -124,6 +125,8 @@ async function removeCategory() {
       </ul>
     </section>
   </div>
+
+  <DataTransfer @imported="load" />
 
   <Dialog v-model:visible="showEditor" modal :header="editing ? 'Edit category' : 'Add category'"
     :closable="!pending" :close-on-escape="!pending" class="form-dialog">

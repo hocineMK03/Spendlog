@@ -17,6 +17,16 @@ export interface Comparison {
 }
 export interface OpeningBalance { opening_balance: number; opening_date: string }
 export interface Account { opening_balance: number | null; opening_date: string | null; balance: number | null; as_of: string }
+export interface ImportPreview {
+  revision: string
+  replaced_dates: string[]
+  replaced_transactions: number
+  imported_transactions: number
+  opening_balance_conflict: boolean
+  local_account: OpeningBalance | null
+  imported_account: OpeningBalance | null
+}
+export interface ImportResult { backup: string; imported_transactions: number; replaced_transactions: number }
 export interface Filters { category_id?: number; type?: TransactionType }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -29,7 +39,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json()
 }
 
-function write<T>(path: string, method: 'POST' | 'PUT', body: object) {
+function write<T>(path: string, method: 'POST' | 'PUT', body: unknown) {
   return request<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 }
 
@@ -42,6 +52,9 @@ function query(path: string, values: Record<string, string | number | undefined>
 }
 
 export const api = {
+  previewImport: (data: unknown) => write<ImportPreview>('/data/import/preview', 'POST', data),
+  importData: (data: unknown, revision: string, opening_balance?: 'local' | 'imported') =>
+    write<ImportResult>('/data/import', 'POST', { data, revision, opening_balance }),
   account: (signal?: AbortSignal) => request<Account>('/account', { signal }),
   saveOpeningBalance: (body: OpeningBalance) => write<OpeningBalance>('/account', 'PUT', body),
   categories: () => request<Category[]>('/categories'),

@@ -160,3 +160,14 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 .account-summary p { margin-top: .25rem; font-size: .9rem; }
 .account-value { font-size: clamp(1.25rem, 3vw, 1.75rem); overflow-wrap: anywhere; }
 .account-link { color: var(--accent); font-weight: 700; text-decoration: underline; }
+.data-transfer { margin-top: .85rem; }
+.data-export { display: inline-block; color: var(--accent); font-weight: 700; text-decoration: underline; }
+.import-file { margin: .9rem 0; grid-template-columns: minmax(0, 1fr); }
+.import-file input { width: 100%; min-width: 0; }
+.import-preview { display: grid; gap: .65rem; padding: .85rem; border: 1px solid var(--line); border-radius: .7rem; }
+.import-preview h3 { margin: 0; font-size: 1rem; }
+.import-preview :is(p, code) { overflow-wrap: anywhere; }
+.data-transfer .notice { overflow-wrap: anywhere; }
+.import-preview summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.import-preview ul { max-height: 9rem; overflow: auto; margin-block: .35rem; }
+.balance-choice { min-inline-size: 0; display: grid; gap: .4rem; margin: 0; border: 1px solid var(--line); border-radius: .5rem; }
