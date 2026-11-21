@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue'
+import { Activity, ArrowDownLeft, ArrowUpRight, Coins, Gauge, HeartPulse, Wallet } from 'lucide-vue-next'
+import type { ChartData, ChartOptions } from 'chart.js'
+import Button from 'primevue/button'
+import DatePicker from 'primevue/datepicker'
+import ProgressBar from 'primevue/progressbar'
+import FinanceChart from './components/FinanceChart.vue'
+import ActivityTable from './components/ActivityTable.vue'
+import { useSpendlog } from './store'
+import { money, monthLabel, percentage, signed, today } from './format'
+
+const props = defineProps<{ dark: boolean }>()
+const store = useSpendlog()
+const monthInput = computed({
+  get: () => new Date(store.month + '-01T00:00:00'),
+  set: (value: Date | null) => { if (value) store.month = today(value).slice(0, 7) },
+})
+watch(() => store.month, (month) => { void store.loadDashboard(month) }, { immediate: true })
+
+const metrics = computed(() => {
+  const data = store.dashboard
+  if (!data) return []
+  const { monthly, compare } = data
+  const previous = compare.previous
+  return [
+    { label: 'Income', value: money(monthly.income), change: previous ? signed(monthly.income - previous.income, money) : '', icon: ArrowDownLeft },
+    { label: 'Expenses', value: money(monthly.expenses), change: previous ? signed(monthly.expenses - previous.expenses, money) : '', icon: ArrowUpRight },
+    { label: 'Balance', value: money(monthly.balance), change: previous ? signed(monthly.balance - previous.balance, money) : '', icon: Wallet },
+    { label: 'Savings rate', value: percentage(monthly.savings_rate), change: previous ? signed(monthly.savings_rate - previous.savings_rate, value => value.toFixed(2) + ' pp') : '', icon: Gauge },
+  ]
+})
+const categories = computed(() => store.dashboard?.monthly.categories ?? [])
+const palette = ['#1d9277', '#e4a347', '#597ecc', '#a577d1', '#dc736b', '#6292a5', '#80a54f', '#be8c67']
+const donut = computed<ChartData<'doughnut', number[], string>>(() => ({
+  labels: categories.value.map((row) => row.category),
+  datasets: [{ data: categories.value.map((row) => row.total / 100),
+    backgroundColor: categories.value.map((_, i) => palette[i % palette.length]!), borderWidth: 0, hoverOffset: 5 }],
+}))
+const trend = computed<ChartData<'bar', number[], string>>(() => {
+  const history = store.dashboard?.history ?? []
+  return {
+    labels: history.map((row) => monthLabel(row.month)),
+    datasets: [
+      { label: 'Income', data: history.map((row) => row.income / 100), backgroundColor: '#1d9277', borderRadius: 5, maxBarThickness: 26 },
+      { label: 'Expenses', data: history.map((row) => row.expenses / 100), backgroundColor: '#e4a347', borderRadius: 5, maxBarThickness: 26 },
+    ],
+  }
+})
+const daily = computed<ChartData<'line', number[], string>>(() => {
+  const days = store.dashboard?.daily ?? []
+  return { labels: days.map((row) => String(Number(row.date.slice(-2)))), datasets: [{
+    label: 'Expenses', data: days.map((row) => row.total / 100), borderColor: '#1d9277',
+    backgroundColor: '#1d927722', fill: true, tension: 0, pointRadius: 2, pointHoverRadius: 5,
+  }] }
+})
+
+const compact = new Intl.NumberFormat('en-DZ', { notation: 'compact', maximumFractionDigits: 1 })
+const chartColor = computed(() => props.dark ? '#b6c7c0' : '#526761')
+const gridColor = computed(() => props.dark ? '#344741' : '#e5ece8')
+const axisOptions = computed<ChartOptions<'bar' | 'line' | 'doughnut'>>(() => ({
+  interaction: { mode: 'index', intersect: false },
+  scales: {
+    x: { ticks: { color: chartColor.value, maxTicksLimit: 12 }, grid: { display: false } },
+    y: { beginAtZero: true, ticks: { color: chartColor.value, callback: (value) => compact.format(Number(value)) },
+      grid: { color: gridColor.value } },
+  },
+  plugins: {
+    legend: { display: false },
+    tooltip: { callbacks: { label: (item) => item.dataset.label + ' · ' + money(Number(item.raw) * 100) } },
+  },
+}))
+const donutOptions: ChartOptions<'bar' | 'line' | 'doughnut'> = { cutout: '73%', plugins: {
+  legend: { display: false },
+  tooltip: { callbacks: { label: (item) => item.label + ' · ' + money(Number(item.raw) * 100) } },
+} }
+const labels = { need: 'Needs', want: 'Wants', saving: 'Savings' }
+const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track' }
+</script>
+
+<template>
+  <header class="page-heading">
+    <div><h1>Dashboard</h1><p>{{ monthLabel(store.month, true) }} overview</p></div>
+    <div class="month-control">
+      <label for="dashboard-month">Month</label>
+      <DatePicker v-model="monthInput" input-id="dashboard-month" view="month" date-format="M yy" show-icon :manual-input="false" />
+    </div>
+  </header>
+  <div v-if="store.loading" class="panel empty" role="status">Loading your overview…</div>
+  <div v-else-if="store.error" class="panel empty" role="alert">
+    <p>{{ store.error }}</p><Button label="Try again" outlined @click="store.loadDashboard(store.month)" />
+  </div>
+  <template v-else-if="store.dashboard">
+    <section class="metric-grid" aria-label="Monthly figures">
+      <article v-for="(metric, index) in metrics" :key="metric.label" class="panel metric" :class="{ 'metric-primary': index === 2 }">
+        <div class="metric-head"><span>{{ metric.label }}</span><component :is="metric.icon" :size="18" /></div>
+        <strong class="metric-value">{{ metric.value }}</strong>
+        <small v-if="metric.change">{{ metric.change }} vs last month</small>
+      </article>
+    </section>
+
+    <section class="health" :data-status="store.dashboard.health.status" aria-labelledby="health-title">
+      <div class="health-icon"><HeartPulse :size="26" /></div>
+      <div class="health-copy">
+        <h2 id="health-title">Financial health · {{ verdict[store.dashboard.health.status] }}</h2>
+        <ul><li v-for="reason in store.dashboard.health.reasons" :key="reason">{{ reason }}</li></ul>
+      </div>
+      <div class="health-score"><strong>{{ store.dashboard.health.score }}</strong><span> / 100</span></div>
+    </section>
+
+    <div class="chart-grid">
+      <section class="panel">
+        <div class="panel-heading"><h2>Spending by category</h2></div>
+        <div v-if="categories.length" class="donut-content">
+          <div class="donut-wrap">
+            <FinanceChart type="doughnut" :data="donut" :options="donutOptions" label="Share of spending by category" />
+            <div class="donut-total"><small>Total spent</small><strong>{{ money(store.dashboard.monthly.expenses) }}</strong></div>
+          </div>
+          <ul class="legend-list">
+            <li v-for="(row, index) in categories" :key="row.category_id">
+              <span class="legend-dot" :style="{ background: palette[index % palette.length] }"></span>
+              <span>{{ row.category }}</span><strong>{{ percentage(row.percent) }}</strong>
+            </li>
+          </ul>
+        </div>
+        <p v-else class="empty">No expenses in this month.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><h2>Income &amp; expenses</h2><span>Last 6 months</span></div>
+        <div class="inline-legend"><span class="legend-dot income-dot"></span>Income <span class="legend-dot expense-dot"></span>Expenses</div>
+        <FinanceChart type="bar" :data="trend" :options="axisOptions" label="Income and expenses over six months in DZD" />
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><h2>Daily spending</h2><Activity :size="19" /></div>
+        <FinanceChart v-if="store.dashboard.monthly.expenses" type="line" :data="daily" :options="axisOptions" label="Daily spending this month in DZD" />
+        <p v-else class="empty">Daily spending appears after you add an expense.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><h2>50 / 30 / 20 budget</h2></div>
+        <div v-for="item in store.dashboard.monthly.budget" :key="item.type" class="budget-row" :data-type="item.type">
+          <div><strong>{{ labels[item.type] }}</strong><span>{{ percentage(item.actual) }} / {{ item.target }}% target</span></div>
+          <ProgressBar :value="Math.max(0, Math.min(100, item.actual))" :show-value="false" :aria-label="labels[item.type] + ' share of income'" />
+        </div>
+      </section>
+    </div>
+
+    <div class="chart-grid activity-grid">
+      <section class="panel"><div class="panel-heading"><h2>Top expenses</h2><Coins :size="19" /></div>
+        <ActivityTable :rows="store.dashboard.top" empty="No expenses in this month." />
+      </section>
+      <section class="panel"><div class="panel-heading"><h2>Recent transactions</h2></div>
+        <ActivityTable :rows="store.dashboard.recent" empty="No transactions in this month." />
+      </section>
+    </div>
+  </template>
+</template>
+
