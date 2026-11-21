@@ -48,8 +48,6 @@ export const api = {
   saveCategory: (body: CategoryInput, id?: number) =>
     id === undefined ? write<Category>('/categories', 'POST', body) : write<Category>('/categories/' + id, 'PUT', body),
   deleteCategory: (id: number) => request<void>('/categories/' + id, { method: 'DELETE' }),
-  settings: () => request<{ monthly_income: number }>('/settings'),
-  saveIncome: (monthly_income: number) => write<{ monthly_income: number }>('/settings', 'PUT', { monthly_income }),
   transactions: (month: string, filters: Filters = {}, signal?: AbortSignal) =>
     request<Transaction[]>(query('/transactions', { month, ...filters }), { signal }),
   saveTransaction: (body: TransactionInput, id?: number) =>

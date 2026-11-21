@@ -34,12 +34,16 @@ npm run dev
 
 In the same PowerShell session, stop Fastify and run Remove-Item Env:SPENDLOG_DB_PATH before restarting to use your personal database again.
 
+## Record income
+
+Open Transactions and choose Add income. Enter the amount and the date you received it. The dashboard totals the income recorded in each month, and the account balance includes income received on or after your opening date.
+
 ## Structure
 
 - src/App.vue — navigation and appearance
 - src/DashboardView.vue — monthly figures, charts and budget health
 - src/TransactionsView.vue — filters, quick entry and transaction management
-- src/SettingsView.vue — base income and categories
+- src/SettingsView.vue — opening balance and categories
 - src/api.ts and src/store.ts — Fastify client and shared Pinia state
 - src/components/ — forms, tables, picker and charts
 

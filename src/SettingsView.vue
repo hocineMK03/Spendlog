@@ -3,24 +3,20 @@ import { onMounted, ref } from 'vue'
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
 import OpeningBalanceForm from './components/OpeningBalanceForm.vue'
 import { api, type Account, type Category, type CategoryType } from './api'
-import { errorMessage, minorUnits } from './format'
+import { errorMessage } from './format'
 import { useSpendlog } from './store'
 
 const store = useSpendlog()
 const account = ref<Account | null>(null)
-const income = ref<number | null>(null)
-const incomeError = ref('')
 const actionError = ref('')
 const loadError = ref('')
 const loading = ref(true)
-const savingIncome = ref(false)
 const pending = ref(false)
 const notice = ref('')
 const showEditor = ref(false)
@@ -39,8 +35,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const [settings, currentAccount] = await Promise.all([api.settings(), api.account(), store.loadCategories()])
-    income.value = settings.monthly_income / 100
+    const [currentAccount] = await Promise.all([api.account(), store.loadCategories()])
     account.value = currentAccount
   } catch (error) {
     loadError.value = errorMessage(error)
@@ -50,21 +45,6 @@ async function load() {
 }
 
 onMounted(load)
-
-async function saveIncome() {
-  savingIncome.value = true
-  incomeError.value = ''
-  notice.value = ''
-  try {
-    const result = await api.saveIncome(minorUnits(income.value))
-    income.value = result.monthly_income / 100
-    notice.value = 'Monthly income saved.'
-  } catch (error) {
-    incomeError.value = errorMessage(error)
-  } finally {
-    savingIncome.value = false
-  }
-}
 
 function openEditor(category: Category | null) {
   actionError.value = ''
@@ -118,29 +98,14 @@ async function removeCategory() {
 </script>
 
 <template>
-  <header class="page-heading"><div><h1>Settings</h1><p>Manage your income and spending categories.</p></div></header>
+  <header class="page-heading"><div><h1>Settings</h1><p>Manage your opening balance and spending categories.</p></div></header>
   <p v-if="notice" class="notice" role="status">{{ notice }}</p>
   <div v-if="loading" class="panel empty" role="status">Loading settings…</div>
   <div v-else-if="loadError" class="panel empty" role="alert">
     <p>{{ loadError }}</p><Button label="Try again" outlined @click="load" />
   </div>
   <div v-else class="settings-grid">
-    <div class="settings-stack">
-      <section class="panel" aria-labelledby="income-title">
-        <div class="panel-heading"><h2 id="income-title">Monthly income</h2></div>
-        <p id="income-hint" class="muted field-note">Spendlog uses this amount each month and adds any income transactions you log.</p>
-        <form class="entry-form" @submit.prevent="saveIncome">
-          <div class="field">
-            <label for="monthly-income">Base income (DZD)</label>
-            <InputNumber v-model="income" input-id="monthly-income" inputmode="decimal" :min="0"
-              :max-fraction-digits="2" aria-describedby="income-hint" />
-          </div>
-          <p v-if="incomeError" class="form-error" role="alert">{{ incomeError }}</p>
-          <Button type="submit" label="Save income" :loading="savingIncome" />
-        </form>
-      </section>
-      <OpeningBalanceForm v-if="account" :account="account" />
-    </div>
+    <OpeningBalanceForm v-if="account" :account="account" />
 
     <section class="panel" aria-labelledby="categories-title">
       <div class="panel-heading"><h2 id="categories-title">Categories</h2>

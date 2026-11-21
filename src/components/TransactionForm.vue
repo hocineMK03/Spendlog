@@ -7,13 +7,13 @@ import Select from 'primevue/select'
 import type { Category, Transaction, TransactionInput, TransactionType } from '../api'
 import { errorMessage, minorUnits, today } from '../format'
 
-const props = defineProps<{ categories: Category[]; initial?: Transaction | null; quick?: boolean; busy: boolean; error?: string }>()
+const props = defineProps<{ categories: Category[]; initial?: Transaction | null; initialType?: TransactionType; quick?: boolean; busy: boolean; error?: string }>()
 const emit = defineEmits<{ save: [body: TransactionInput] }>()
 const id = useId()
 const amount = ref(props.initial ? props.initial.amount / 100 : null)
 const date = ref(props.initial?.date ?? today())
 const category = ref<number | null>(props.initial?.category_id ?? null)
-const type = ref<TransactionType>(props.initial?.type ?? 'expense')
+const type = ref<TransactionType>(props.initial?.type ?? props.initialType ?? 'expense')
 const note = ref(props.initial?.note ?? '')
 const error = ref('')
 const types = [{ label: 'Expense', value: 'expense' }, { label: 'Income', value: 'income' }]
@@ -58,7 +58,7 @@ function submit() {
     </div>
     <p v-if="error || props.error" class="form-error" role="alert">{{ error || props.error }}</p>
     <Button type="submit" :loading="busy" :disabled="!categories.length"
-      :label="quick ? 'Add expense' : initial ? 'Save changes' : 'Add transaction'" />
+      :label="quick ? 'Add expense' : initial ? 'Save changes' : type === 'income' ? 'Add income' : 'Add transaction'" />
   </form>
 </template>
 

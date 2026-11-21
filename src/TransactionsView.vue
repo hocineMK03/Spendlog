@@ -24,6 +24,7 @@ const notice = ref('')
 const pending = ref(false)
 const quickKey = ref(0)
 const showEditor = ref(false)
+const initialType = ref<TransactionType>('expense')
 const editing = ref<Transaction | null>(null)
 const deleting = ref<Transaction | null>(null)
 
@@ -53,7 +54,8 @@ watch([() => store.month, category, type, reload], (_, __, onCleanup) => {
   void load(abort.signal)
 }, { immediate: true })
 
-function openEditor(row: Transaction | null) {
+function openEditor(row: Transaction | null, initial: TransactionType = 'expense') {
+  initialType.value = initial
   actionError.value = ''
   editing.value = row
   showEditor.value = true
@@ -75,7 +77,7 @@ async function save(body: TransactionInput, quick = false) {
     } else {
       showEditor.value = false
     }
-    notice.value = id ? 'Transaction updated.' : 'Transaction added.'
+    notice.value = id ? 'Transaction updated.' : body.type === 'income' ? 'Income added.' : 'Transaction added.'
     reload.value++
   } catch (error) {
     failure.value = errorMessage(error)
@@ -110,7 +112,10 @@ async function remove() {
 <template>
   <header class="page-heading">
     <div><h1>Transactions</h1><p>Log expenses and track your income.</p></div>
-    <Button :disabled="!store.categories.length" @click="openEditor(null)"><Plus :size="18" /> New transaction</Button>
+    <div class="page-actions">
+      <Button outlined :disabled="!store.categories.length" @click="openEditor(null, 'income')">Add income</Button>
+      <Button :disabled="!store.categories.length" @click="openEditor(null)"><Plus :size="18" /> New transaction</Button>
+    </div>
   </header>
   <p v-if="categoryError" class="form-error" role="alert">{{ categoryError }}</p>
   <p v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -152,9 +157,9 @@ async function remove() {
     </ul>
   </section>
 
-  <Dialog v-model:visible="showEditor" modal :header="editing ? 'Edit transaction' : 'New transaction'"
+  <Dialog v-model:visible="showEditor" modal :header="editing ? 'Edit transaction' : initialType === 'income' ? 'Record income' : 'New transaction'"
     :closable="!pending" :close-on-escape="!pending" class="form-dialog">
-    <TransactionForm :initial="editing" :categories="store.categories" :busy="pending" :error="actionError" @save="save($event)" />
+    <TransactionForm :initial="editing" :initial-type="initialType" :categories="store.categories" :busy="pending" :error="actionError" @save="save($event)" />
   </Dialog>
   <Dialog :visible="deleting !== null" modal header="Delete transaction?" :closable="!pending"
     :close-on-escape="!pending" class="form-dialog" @update:visible="(visible) => { if (!visible) deleting = null }">
