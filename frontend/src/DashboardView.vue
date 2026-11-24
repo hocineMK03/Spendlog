@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Activity, ArrowDownLeft, ArrowUpRight, Coins, Gauge, HeartPulse, Wallet } from 'lucide-vue-next'
 import type { ChartData, ChartOptions } from 'chart.js'
 import Button from 'primevue/button'
@@ -7,6 +7,7 @@ import MonthPicker from './components/MonthPicker.vue'
 import ProgressBar from 'primevue/progressbar'
 import FinanceChart from './components/FinanceChart.vue'
 import ActivityTable from './components/ActivityTable.vue'
+import MonthlyInsights from './components/MonthlyInsights.vue'
 import { useSpendlog } from './store'
 import { dateLabel, money, monthLabel, percentage, signed } from './format'
 
@@ -43,10 +44,16 @@ const trend = computed<ChartData<'bar', number[], string>>(() => {
     ],
   }
 })
+const spendingView = ref<'daily' | 'cumulative'>('daily')
 const daily = computed<ChartData<'line', number[], string>>(() => {
   const days = store.dashboard?.daily ?? []
+  let runningTotal = 0
+  const values = days.map((row) => {
+    runningTotal += row.total
+    return (spendingView.value === 'daily' ? row.total : runningTotal) / 100
+  })
   return { labels: days.map((row) => String(Number(row.date.slice(-2)))), datasets: [{
-    label: 'Expenses', data: days.map((row) => row.total / 100), borderColor: '#1d9277',
+    label: spendingView.value === 'daily' ? 'Expenses' : 'Total so far', data: values, borderColor: '#1d9277',
     backgroundColor: '#1d927722', fill: true, tension: 0, pointRadius: 2, pointHoverRadius: 5,
   }] }
 })
@@ -75,7 +82,7 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
 </script>
 
 <template>
-  <header class="page-heading">
+  <header class="page-heading dashboard-heading">
     <div><h1>Dashboard</h1><p>{{ monthLabel(store.month, true) }} overview</p></div>
     <MonthPicker id="dashboard-month" v-model="store.month" />
   </header>
@@ -84,9 +91,9 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
     <p>{{ store.error }}</p><Button label="Try again" outlined @click="store.loadDashboard(store.month)" />
   </div>
   <template v-else-if="store.dashboard">
-    <section class="panel account-summary" aria-labelledby="account-title">
+    <section class="panel account-summary dashboard-account" aria-labelledby="account-title">
       <div>
-        <h2 id="account-title">Current account balance</h2>
+        <h2 id="account-title"><Wallet :size="19" aria-hidden="true" /> Current account balance</h2>
         <p v-if="store.dashboard.account.balance !== null" class="muted">As of {{ dateLabel(store.dashboard.account.as_of) }}</p>
         <p v-else class="muted">Set your opening balance to track how much money you have.</p>
       </div>
@@ -94,7 +101,7 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
       <a v-else class="account-link" href="#settings">Set opening balance</a>
     </section>
     <section class="metric-grid" aria-label="Monthly figures">
-      <article v-for="(metric, index) in metrics" :key="metric.label" class="panel metric" :class="{ 'metric-primary': index === 2 }">
+      <article v-for="(metric, index) in metrics" :key="metric.label" class="panel metric" :data-metric="index">
         <div class="metric-head"><span>{{ metric.label }}</span><component :is="metric.icon" :size="18" /></div>
         <strong class="metric-value">{{ metric.value }}</strong>
         <small v-if="metric.change">{{ metric.change }} vs last month</small>
@@ -121,7 +128,7 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
           <ul class="legend-list">
             <li v-for="(row, index) in categories" :key="row.category_id">
               <span class="legend-dot" :style="{ background: palette[index % palette.length] }"></span>
-              <span>{{ row.category }}</span><strong>{{ percentage(row.percent) }}</strong>
+              <span>{{ row.category }}<small>{{ money(row.total) }}</small></span><strong>{{ percentage(row.percent) }}</strong>
             </li>
           </ul>
         </div>
@@ -135,8 +142,15 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
       </section>
 
       <section class="panel">
-        <div class="panel-heading"><h2>Daily spending</h2><Activity :size="19" /></div>
-        <FinanceChart v-if="store.dashboard.monthly.expenses" type="line" :data="daily" :options="axisOptions" label="Daily spending this month in DZD" />
+        <div class="panel-heading spending-chart-heading">
+          <h2>Spending over the month</h2>
+          <div v-if="store.dashboard.monthly.expenses" class="chart-switch" role="group" aria-label="Spending chart view">
+            <button type="button" :aria-pressed="spendingView === 'daily'" @click="spendingView = 'daily'">Daily</button>
+            <button type="button" :aria-pressed="spendingView === 'cumulative'" @click="spendingView = 'cumulative'">Cumulative</button>
+          </div>
+          <Activity v-else :size="19" aria-hidden="true" />
+        </div>
+        <FinanceChart v-if="store.dashboard.monthly.expenses" type="line" :data="daily" :options="axisOptions" :label="spendingView === 'daily' ? 'Daily spending in DZD' : 'Cumulative spending in DZD'" />
         <p v-else class="empty">Daily spending appears after you add an expense.</p>
       </section>
 
@@ -149,12 +163,14 @@ const verdict = { good: 'On track', warning: 'Needs attention', bad: 'Off track'
       </section>
     </div>
 
+    <MonthlyInsights :comparison="store.dashboard.compare" :daily="store.dashboard.daily"
+      :transactions="store.dashboard.transactions" />
     <div class="chart-grid activity-grid">
       <section class="panel"><div class="panel-heading"><h2>Top expenses</h2><Coins :size="19" /></div>
         <ActivityTable :rows="store.dashboard.top" empty="No expenses in this month." />
       </section>
       <section class="panel"><div class="panel-heading"><h2>Recent transactions</h2></div>
-        <ActivityTable :rows="store.dashboard.recent" empty="No transactions in this month." />
+        <ActivityTable :rows="store.dashboard.transactions.slice(0, 5)" empty="No transactions in this month." />
       </section>
     </div>
   </template>

@@ -12,7 +12,7 @@
   --danger: #ffaaa5; --shadow: none;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
+body { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; }
 h1, h2, strong { font-family: 'Manrope Variable', system-ui, sans-serif; }
@@ -34,6 +34,7 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 .page-heading p { color: var(--muted); margin-top: .45rem; }
 .month-control { display: grid; gap: .25rem; color: var(--muted); font-size: .875rem; }
 .month-control .p-datepicker { width: 9.5rem; }
+.month-control .p-datepicker-input { min-width: 0; width: 100%; }
 .metric-grid, .chart-grid { display: grid; gap: .8rem; }
 .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .panel { min-width: 0; padding: 1rem; border: 1px solid var(--line); background: var(--panel); border-radius: 1rem; box-shadow: var(--shadow); }
@@ -42,8 +43,6 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 .metric-head svg { flex-shrink: 0; color: var(--accent); }
 .metric-value { letter-spacing: -.055em; font-weight: 800; font-size: clamp(1rem, 3.1vw, 1.9rem); overflow-wrap: anywhere; }
 .metric small { font-size: .8rem; color: var(--muted); }
-.metric-primary { background: #17634f; border-color: #17634f; color: #fff; }
-.metric-primary .metric-head, .metric-primary .metric-head svg, .metric-primary small { color: #daf4e9; }
 .health { display: flex; align-items: start; gap: .65rem; padding: 1rem; margin: .85rem 0; border-radius: 1rem; background: var(--accent-soft); border: 1px solid var(--line); color: var(--accent); }
 .health[data-status=warning] { background: #fff0d6; color: #765015; }
 .health[data-status=bad] { background: #fde9e6; color: #9b3535; }
@@ -60,7 +59,8 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 .activity-grid { margin-top: .8rem; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .95rem; }
 .panel-heading span, .panel-heading svg { color: var(--muted); font-size: .875rem; }
-.chart { position: relative; height: 205px; }
+.chart { position: relative; min-width: 0; height: 205px; overflow: hidden; }
+.chart canvas { max-width: 100%; }
 .donut-content { display: grid; gap: .85rem; align-items: center; }
 .donut-wrap { position: relative; width: min(100%, 220px); margin-inline: auto; }
 .donut-wrap .chart { height: auto; aspect-ratio: 1; }
@@ -173,3 +173,53 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 .balance-choice { min-inline-size: 0; display: grid; gap: .4rem; margin: 0; border: 1px solid var(--line); border-radius: .5rem; }
 .category-groups { display: grid; gap: .85rem; min-width: 0; }
 .category-groups .panel-heading { flex-wrap: wrap; }
+.dashboard-heading { margin-bottom: 1rem; }
+.dashboard-heading h1 { letter-spacing: -.055em; }
+.dashboard-account {
+  color: #f3fff9;
+  background: radial-gradient(ellipse at 94% -34%, #2c906c, transparent 65%), linear-gradient(120deg, #153f36, #155a47);
+  border-color: transparent;
+  min-height: 6.8rem;
+  padding: 1.15rem clamp(1rem, 4vw, 2rem);
+  border-radius: 1.25rem;
+}
+.dashboard-account h2 { display: flex; gap: .5rem; align-items: center; }
+.dashboard-account :is(p, a) { color: #cfecdf; }
+.dashboard-account .account-value { font-size: clamp(1.65rem, 4vw, 2.65rem); letter-spacing: -.05em; }
+.dashboard-account .account-link { text-underline-offset: .18em; }
+.metric[data-metric] .metric-head svg { box-sizing: content-box; background: var(--accent-soft); border-radius: 9px; padding: .28rem; }
+.metric[data-metric="1"] .metric-head svg { color: #8c4b11; background: #fff0db; }
+.dark .metric[data-metric="1"] .metric-head svg { color: #f5c584; background: #493522; }
+.metric[data-metric="2"] .metric-head svg { color: #3d62a9; background: #e8efff; }
+.dark .metric[data-metric="2"] .metric-head svg { color: #b6c9ff; background: #283953; }
+.metric[data-metric="3"] .metric-head svg { color: #78609a; background: #f0e9fa; }
+.dark .metric[data-metric="3"] .metric-head svg { color: #dec7fa; background: #40334e; }
+.spending-chart-heading { flex-wrap: wrap; }
+.chart-switch { display: flex; gap: .2rem; background: var(--bg); padding: .2rem; border-radius: .65rem; }
+.chart-switch button { border: 0; color: var(--muted); background: transparent; padding: .4rem .65rem; cursor: pointer; font-size: .875rem; border-radius: .48rem; }
+.chart-switch button[aria-pressed="true"] { color: var(--accent); background: var(--panel); font-weight: 700; box-shadow: var(--shadow); }
+.legend-list small { display: block; color: var(--muted); margin-top: .1rem; }
+.monthly-insights { margin-top: 1.3rem; display: grid; gap: .75rem; }
+.insights-heading h2 { font-size: 1.25rem; }
+.insight-metrics { display: grid; gap: .65rem; }
+.insight-stat { display: flex; align-items: flex-start; gap: .8rem; }
+.insight-stat svg { flex-shrink: 0; color: var(--accent); }
+.insight-stat h3 { font-size: .9rem; font-weight: 700; margin: 0; color: var(--muted); }
+.insight-stat strong { display: block; margin-block: .2rem; font-size: 1.18rem; overflow-wrap: anywhere; }
+.insight-stat small, .source-row small { display: block; color: var(--muted); }
+.comparison-table td:nth-child(2) { white-space: normal; }
+.comparison-table td:last-child { white-space: normal; }
+.spend-up { color: var(--danger); }
+.source-list { display: grid; gap: .95rem; list-style: none; padding: 0; margin: 0; }
+.source-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: .6rem; margin-bottom: .4rem; overflow-wrap: anywhere; }
+.source-row > span:last-child { text-align: right; }
+.source-track { height: .38rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+.source-track span { display: block; height: 100%; background: #1d9277; border-radius: inherit; }
+@media (min-width: 620px) {
+  .insight-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 380px) {
+  .comparison-table { table-layout: fixed; }
+  .comparison-table :is(th, td) { padding-inline: .3rem; overflow-wrap: anywhere; }
+}

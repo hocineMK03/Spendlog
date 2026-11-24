@@ -10,7 +10,7 @@ interface DashboardData {
   compare: Comparison
   daily: { date: string; total: number }[]
   top: Transaction[]
-  recent: Transaction[]
+  transactions: Transaction[]
   health: Health
 }
 
@@ -31,12 +31,12 @@ export const useSpendlog = defineStore('spendlog', () => {
     error.value = ''
     dashboard.value = null
     try {
-      const [monthly, history, compare, daily, top, recent, health, account] = await Promise.all([
+      const [monthly, history, compare, daily, top, transactions, health, account] = await Promise.all([
         api.monthly(selectedMonth, signal), api.history(selectedMonth, signal), api.compare(selectedMonth, signal),
         api.daily(selectedMonth, signal), api.top(selectedMonth, signal), api.transactions(selectedMonth, {}, signal),
         api.health(selectedMonth, signal), api.account(signal),
       ])
-      if (!signal.aborted) dashboard.value = { account, monthly, history, compare, daily, top, recent: recent.slice(0, 5), health }
+      if (!signal.aborted) dashboard.value = { account, monthly, history, compare, daily, top, transactions, health }
     } catch (failure) {
       if (!signal.aborted) error.value = errorMessage(failure)
     } finally {
