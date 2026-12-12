@@ -22,11 +22,18 @@ export interface ImportPreview {
   replaced_dates: string[]
   replaced_transactions: number
   imported_transactions: number
+  imported_goals: number
   opening_balance_conflict: boolean
   local_account: OpeningBalance | null
   imported_account: OpeningBalance | null
 }
-export interface ImportResult { backup: string; imported_transactions: number; replaced_transactions: number }
+export interface ImportResult { backup: string; imported_transactions: number; imported_goals: number; replaced_transactions: number }
+export interface GoalInput { name: string; target: number; target_date: string | null }
+export interface Goal extends GoalInput {
+  id: string
+  achieved: 0 | 1
+  entries: { id: string; amount: number; date: string }[]
+}
 export interface Filters { category_id?: number; type?: TransactionType }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -52,6 +59,11 @@ function query(path: string, values: Record<string, string | number | undefined>
 }
 
 export const api = {
+  goals: () => request<Goal[]>('/goals'),
+  createGoal: (body: GoalInput) => write<{ id: string }>('/goals', 'POST', body),
+  addGoalEntry: (id: string, body: { amount: number; kind: 'deposit' | 'withdrawal' }) =>
+    write<void>('/goals/' + id + '/entries', 'POST', body),
+  achieveGoal: (id: string) => request<void>('/goals/' + id + '/achieve', { method: 'POST' }),
   previewImport: (data: unknown) => write<ImportPreview>('/data/import/preview', 'POST', data),
   importData: (data: unknown, revision: string, opening_balance?: 'local' | 'imported') =>
     write<ImportResult>('/data/import', 'POST', { data, revision, opening_balance }),

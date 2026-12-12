@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { FastifyPluginAsync } from 'fastify'
 import { dateSchema, isCalendarDate, localDate } from '../dates'
 import { array, idSchema, nullableCategoryTypeSchema, object, transactionTypeSchema } from '../schemas'
+import { goalSchema, savings, SavingsImportError, type Goal } from '../savings'
 
 type TransactionType = 'income' | 'expense'
 
@@ -26,10 +27,11 @@ interface OpeningBalance {
   opening_date: string
 }
 interface ExportData {
-  version: 1 | 2
+  version: 1 | 2 | 3
   categories: Category[]
   transactions: Transaction[]
   account: OpeningBalance | null
+  goals?: Goal[]
 }
 interface ImportRequest {
   data: ExportData
@@ -37,8 +39,8 @@ interface ImportRequest {
   opening_balance?: 'local' | 'imported'
 }
 
-const exportSchema = object({
-  version: { type: 'integer', enum: [1, 2] },
+const exportFields = {
+  version: { type: 'integer', enum: [1, 2, 3] },
   categories: array({
     type: 'object',
     required: ['id', 'name', 'description', 'type'],
@@ -64,7 +66,11 @@ const exportSchema = object({
     }),
     type: ['object', 'null'],
   },
-})
+}
+const exportSchema = {
+  ...object(exportFields),
+  properties: { ...exportFields, goals: array(goalSchema) },
+}
 const bodyLimit = 10 * 1024 * 1024
 const importFields = { data: exportSchema, revision: { type: 'string', pattern: '^[0-9a-f]{64}$' } }
 
@@ -92,6 +98,26 @@ function validationError(data: ExportData) {
   }
   if (data.account && (!isCalendarDate(data.account.opening_date) || data.account.opening_date > localDate())) {
     return 'The backup contains an invalid or future opening date.'
+  }
+  if (data.version === 3 && !data.goals) return 'The backup is missing its savings goals list.'
+  const goalIds = new Set<string>()
+  const entryIds = new Set<string>()
+  for (const goal of data.goals ?? []) {
+    if (goalIds.has(goal.id) || !goal.name.trim() || (goal.target_date && !isCalendarDate(goal.target_date))) {
+      return 'The backup contains an invalid or duplicate savings goal.'
+    }
+    goalIds.add(goal.id)
+    let saved = 0n
+    for (const entry of goal.entries) {
+      if (entryIds.has(entry.id) || !entry.amount || !isCalendarDate(entry.date)) {
+        return 'The backup contains an invalid or duplicate savings entry.'
+      }
+      entryIds.add(entry.id)
+      saved += BigInt(entry.amount)
+    }
+    if (saved < 0n || saved > BigInt(Number.MAX_SAFE_INTEGER) || (goal.achieved && saved < BigInt(goal.target))) {
+      return 'The backup contains an invalid savings balance.'
+    }
   }
 }
 
@@ -124,6 +150,7 @@ function preview(local: ExportData, incoming: ExportData) {
     replaced_dates: [...replacedDates],
     replaced_transactions: replacedTransactions,
     imported_transactions: incoming.transactions.length,
+    imported_goals: incoming.goals?.length ?? 0,
     opening_balance_conflict: balanceConflict,
     local_account: local.account,
     imported_account: incoming.account,
@@ -131,6 +158,7 @@ function preview(local: ExportData, incoming: ExportData) {
 }
 
 const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { backupDirectory }) => {
+  const goals = savings(app.db)
   const categories = app.db.prepare('SELECT id, name, description, kind, type FROM categories ORDER BY id')
   const transactions = app.db.prepare('SELECT amount, type, category_id, date, note FROM transactions ORDER BY date, id')
   const account = app.db.prepare('SELECT opening_balance, opening_date FROM account WHERE id = 1')
@@ -148,10 +176,11 @@ const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { back
 
   function snapshot(): ExportData {
     return {
-      version: 2,
+      version: 3,
       categories: categories.all() as Category[],
       transactions: transactions.all() as Transaction[],
       account: (account.get() as OpeningBalance | undefined) ?? null,
+      goals: goals.list(),
     }
   }
 
@@ -187,10 +216,12 @@ const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { back
     if (incoming.account && (!plan.opening_balance_conflict || request.opening_balance === 'imported')) {
       saveAccount.run(incoming.account.opening_balance, incoming.account.opening_date)
     }
+    goals.merge(incoming.goals ?? [])
 
     return {
       backup,
       imported_transactions: plan.imported_transactions,
+      imported_goals: plan.imported_goals,
       replaced_transactions: plan.replaced_transactions,
     }
   })
@@ -220,9 +251,14 @@ const data: FastifyPluginAsync<{ backupDirectory: string }> = async (app, { back
   }, async ({ body }, reply) => {
     const error = validationError(body.data)
     if (error) return reply.code(400).send({ message: error })
-    const result = applyImport.immediate(body)
-    if ('error' in result) return reply.code(409).send({ message: result.error })
-    return result
+    try {
+      const result = applyImport.immediate(body)
+      if ('error' in result) return reply.code(409).send({ message: result.error })
+      return result
+    } catch (error) {
+      if (error instanceof SavingsImportError) return reply.code(409).send({ message: error.message })
+      throw error
+    }
   })
 }
 

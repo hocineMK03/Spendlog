@@ -222,4 +222,29 @@ h2 { font-size: 1.05rem; letter-spacing: -.025em; font-weight: 800; }
 @media (max-width: 380px) {
   .comparison-table { table-layout: fixed; }
   .comparison-table :is(th, td) { padding-inline: .3rem; overflow-wrap: anywhere; }
+}.goal-grid { display: grid; gap: .9rem; align-items: start; }
+.goal-card { display: grid; gap: .7rem; }
+.goal-header { display: flex; align-items: center; gap: .7rem; }
+.goal-symbol { display: grid; place-items: center; flex: 0 0 2.75rem; height: 2.75rem; border-radius: .85rem; background: var(--accent-soft); color: var(--accent); }
+.goal-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.goal-title p, .goal-amount span { color: var(--muted); font-size: .875rem; }
+.goal-badge { border-radius: 2rem; background: var(--accent-soft); color: var(--accent); padding: .3rem .6rem; font-size: .8rem; font-weight: 700; }
+.goal-amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .55rem; }
+.goal-amount strong { font-size: clamp(1.3rem, 5vw, 1.85rem); overflow-wrap: anywhere; }
+.goal-track { position: relative; height: .7rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+.goal-fill { height: 100%; background: #219879; border-radius: inherit; }
+.goal-mark { position: absolute; inset-block: 0; border-left: 2px solid var(--panel); }
+.goal-steps { display: flex; justify-content: space-between; gap: .25rem; color: var(--muted); font-size: .8rem; }
+.goal-steps span { display: flex; align-items: center; gap: .2rem; }
+.goal-steps .reached { color: var(--positive); font-weight: 700; }
+.goal-next { color: var(--accent); }
+.goal-actions { padding-top: .15rem; }
+.goal-history { border-top: 1px solid var(--line); padding-top: .65rem; }
+.goal-history summary { cursor: pointer; color: var(--accent); }
+.goal-history ul { list-style: none; padding: 0; margin: .6rem 0 0; }
+.goal-history li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding: .35rem 0; font-size: .875rem; }
+.goal-celebration { display: flex; align-items: center; gap: .6rem; background: var(--accent-soft); color: var(--accent); border-radius: .8rem; padding: .7rem .85rem; margin-bottom: .85rem; }
+.goal-celebration button { margin-left: auto; color: inherit; background: transparent; border: 0; cursor: pointer; font-size: 1.4rem; }
+@media (min-width: 990px) {
+  .goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

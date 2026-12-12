@@ -6,6 +6,7 @@ import transactions from './routes/transactions'
 import stats from './routes/stats'
 import account from './routes/account'
 import data from './routes/data'
+import goals from './routes/goals'
 
 export function buildApp({
   databasePath = 'data/spendlog.sqlite',
@@ -20,6 +21,7 @@ export function buildApp({
   app.register(stats)
   app.register(account)
   app.register(data, { backupDirectory })
+  app.register(goals)
   app.get('/health', async () => ({ status: 'ok' }))
 
   return app

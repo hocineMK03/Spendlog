@@ -43,6 +43,21 @@ const dbPlugin: FastifyPluginAsync<{ filename: string }> = async (app, { filenam
           opening_balance INTEGER NOT NULL,
           opening_date TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS savings_goals (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL,
+          target INTEGER NOT NULL CHECK (target > 0),
+          target_date TEXT,
+          achieved INTEGER NOT NULL DEFAULT 0 CHECK (achieved IN (0, 1))
+        );
+        CREATE TABLE IF NOT EXISTS savings_entries (
+          id TEXT PRIMARY KEY NOT NULL,
+          goal_id TEXT NOT NULL REFERENCES savings_goals(id),
+          amount INTEGER NOT NULL CHECK (amount != 0),
+          date TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS savings_entries_goal ON savings_entries(goal_id);
       `)
 
       const columns = db.pragma('table_info(categories)') as { name: string }[]

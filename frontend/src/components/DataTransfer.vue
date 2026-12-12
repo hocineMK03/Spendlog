@@ -75,7 +75,7 @@ function describe(balance: OpeningBalance | null) {
 <template>
   <section class="panel data-transfer" aria-labelledby="data-transfer-title">
     <div class="panel-heading"><h2 id="data-transfer-title">Export and import</h2></div>
-    <p class="muted field-note">Move your transactions, categories, and opening balance to another laptop.</p>
+    <p class="muted field-note">Move your transactions, categories, opening balance, and savings goals to another laptop.</p>
     <a class="data-export" href="/api/data/export" download>Download export</a>
 
     <div class="field import-file">
@@ -86,6 +86,7 @@ function describe(balance: OpeningBalance | null) {
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <div v-if="result" class="notice" role="status">
       Imported transactions: {{ result.imported_transactions }}.
+      <span v-if="result.imported_goals"> Savings goals imported: {{ result.imported_goals }}.</span>
       Backup saved in <code>backups/{{ result.backup }}</code> next to your database.
     </div>
 
@@ -101,6 +102,7 @@ function describe(balance: OpeningBalance | null) {
         <summary>Show matching dates</summary>
         <ul><li v-for="date in preview.replaced_dates" :key="date">{{ date }}</li></ul>
       </details>
+      <p v-if="preview.imported_goals">Savings goals in file: {{ preview.imported_goals }}. Their entries will be merged with your existing goal history.</p>
       <p>Categories with matching names and transaction types will use the details from the file. Spendlog saves a backup before importing.</p>
       <fieldset v-if="preview.opening_balance_conflict" class="balance-choice" :disabled="busy">
         <legend>Which opening balance should Spendlog keep?</legend>
